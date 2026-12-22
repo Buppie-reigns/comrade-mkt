@@ -317,7 +317,8 @@ document.getElementById('reportForm').addEventListener('submit',async event=>{
  button.textContent='Report submitted';setTimeout(()=>{if(reportDialog.open)reportDialog.close();button.disabled=false;button.textContent='Submit confidential report';},1200);
 });
 
-document.getElementById('checkSuspensionButton').addEventListener('click',refreshSuspensionAccess);\ndocument.getElementById('suspensionLogoutButton').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;currentProfile=null;document.getElementById('suspensionDialog').close();await refreshSession();});
+document.getElementById('checkSuspensionButton').addEventListener('click',refreshSuspensionAccess);
+document.getElementById('suspensionLogoutButton').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;currentProfile=null;document.getElementById('suspensionDialog').close();await refreshSession();});
 document.getElementById('profileButton').addEventListener('click',openProfileEditor);
 document.getElementById('closeProfile').addEventListener('click',()=>profileDialog.close());
 document.getElementById('avatarInput').addEventListener('change',e=>{
