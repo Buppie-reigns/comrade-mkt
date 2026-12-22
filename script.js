@@ -43,7 +43,8 @@ function renderListings(items) {
   const condition = conditionFilter.value;
   const shown = items.filter(item => {
     const itemCondition = item.condition === 'second_hand' ? 'Second-hand' : 'New';
-    return (activeCategory === 'All' || item.category === activeCategory) &&
+    return !profileMap.get(item.seller_id)?.is_suspended &&
+      (activeCategory === 'All' || item.category === activeCategory) &&
       (condition === 'All' || itemCondition === condition) &&
       `${item.title} ${item.category} ${item.description || ''}`.toLowerCase().includes(query);
   });
@@ -171,7 +172,7 @@ function renderSellerDirectory() {
   document.getElementById('sellerStatus').textContent = sellers.length ? 'Discover active storefronts from across the COMRADE MKT community.' : 'No storefronts yet. The first active listing will open a seller storefront.';
 }
 async function loadProfiles() {
-  const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason');
+  const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended');
   if(error){console.warn('Could not load public seller profiles:',error);document.getElementById('sellerStatus').textContent='Seller profiles are temporarily unavailable. Please check the public profile access policy.';return;}
   profileMap=new Map((data||[]).map(profile=>[profile.id,profile]));
   currentProfile=currentUser ? (profileMap.get(currentUser.id)||null) : null;
@@ -220,7 +221,7 @@ async function openSellerStorefront(sellerId) {
   if(!sellerId)return;
   let profile=profileMap.get(sellerId);
   if(!profile){
-    const result=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason').eq('id',sellerId).maybeSingle();
+    const result=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended').eq('id',sellerId).maybeSingle();
     if(result.error||!result.data){alert('This seller profile is not available yet.');return;}
     profile=result.data;profileMap.set(sellerId,profile);
   }
@@ -337,7 +338,7 @@ document.getElementById('profileForm').addEventListener('submit',async e=>{
    avatar=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
   }
   const patch={display_name:f.elements.display_name.value.trim(),member_type:f.elements.member_type.value,location:f.elements.location.value.trim()||null,campus:f.elements.campus.value.trim()||null,bio:f.elements.bio.value.trim()||null,avatar_url:avatar};
-  const out=await db.from('profiles').update(patch).eq('id',currentUser.id).select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason').single();
+  const out=await db.from('profiles').update(patch).eq('id',currentUser.id).select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended').single();
   if(out.error)throw out.error;
   currentProfile=out.data;profileMap.set(out.data.id,out.data);updateHeaderProfile();renderSellerDirectory();renderListings(allListings);
   m.textContent='Profile saved.';selectedAvatarFile=null;setTimeout(()=>{if(profileDialog.open)profileDialog.close()},500);
