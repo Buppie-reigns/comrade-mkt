@@ -317,6 +317,7 @@ document.getElementById('reportForm').addEventListener('submit',async event=>{
  button.textContent='Report submitted';setTimeout(()=>{if(reportDialog.open)reportDialog.close();button.disabled=false;button.textContent='Submit confidential report';},1200);
 });
 
+document.getElementById('suspensionLogoutButton').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;currentProfile=null;document.getElementById('suspensionDialog').close();await refreshSession();});
 document.getElementById('profileButton').addEventListener('click',openProfileEditor);
 document.getElementById('closeProfile').addEventListener('click',()=>profileDialog.close());
 document.getElementById('avatarInput').addEventListener('change',e=>{
@@ -349,9 +350,39 @@ document.getElementById('profileLogoutButton').addEventListener('click',async()=
  profileDialog.close();currentUser=null;currentProfile=null;updateHeaderProfile();await refreshSession();
 });
 
+async function refreshSuspensionAccess(){
+ const gate=document.getElementById('suspensionDialog');
+ if(!currentUser){if(gate.open)gate.close();currentProfile=null;return;}
+ const {data,error}=await db.from('profiles').select('id,display_name,is_suspended,suspension_reason').eq('id',currentUser.id).maybeSingle();
+ if(error){console.warn('Could not verify account status:',error);return;}
+ currentProfile=data||null;
+ if(currentProfile?.is_suspended){
+  document.getElementById('suspensionReason').textContent=currentProfile.suspension_reason||'Your account has been temporarily suspended while we review a safety concern.';
+  await loadMySuspensionAppeal();
+  if(!gate.open)gate.showModal();
+ }else if(gate.open){gate.close();}
+}
+async function loadMySuspensionAppeal(){
+ const box=document.getElementById('appealStatus');
+ const {data,error}=await db.from('suspension_appeals').select('status,created_at,admin_response,reviewed_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error){box.textContent='You can still submit an appeal. '+error.message;return;}
+ if(!data){box.textContent='No review request has been submitted yet.';return;}
+ box.textContent='Your latest request is '+data.status+'. Submitted '+new Date(data.created_at).toLocaleString('en-KE')+'. '+(data.admin_response||'We aim to review appeals within 24 hours.');
+ document.getElementById('appealSubmitButton').disabled=['pending','reviewing'].includes(data.status);
+ document.getElementById('appealSubmitButton').textContent=['pending','reviewing'].includes(data.status)?'Review request submitted':'Submit another review request';
+}
+document.getElementById('suspensionAppealForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(!currentUser||!currentProfile?.is_suspended)return;
+ const form=event.currentTarget,button=document.getElementById('appealSubmitButton'),message=document.getElementById('appealStatus');
+ button.disabled=true;message.textContent='Submitting your review request…';
+ const result=await db.from('suspension_appeals').insert({user_id:currentUser.id,explanation:form.elements.explanation.value.trim(),supporting_information:form.elements.supporting_information.value.trim()||null});
+ if(result.error){message.textContent=result.error.code==='23505'?'You already have a review request awaiting a decision.':result.error.message;button.disabled=false;return;}
+ form.reset();message.textContent='Your appeal has been submitted. We aim to review it within 24 hours.';button.textContent='Review request submitted';
+});
 async function refreshSession() {
   const { data } = await db.auth.getSession();
   currentUser = data.session?.user || null;
+  await refreshSuspensionAccess();
   updateHeaderProfile();
   document.getElementById('sellTopButton').textContent = currentUser ? '＋ Sell an item' : '＋ Sell an item';
   renderListings(allListings);
