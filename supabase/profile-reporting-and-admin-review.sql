@@ -29,7 +29,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS profile_reports_one_open_per_pair
 ALTER TABLE public.profile_reports ENABLE ROW LEVEL SECURITY;
 GRANT INSERT ON public.profile_reports TO authenticated;
 GRANT SELECT, UPDATE ON public.profile_reports TO authenticated;
-GRANT UPDATE(is_suspended, suspension_reason, suspended_at, suspended_by) ON public.profiles TO authenticated;
 
 DROP POLICY IF EXISTS "Members can submit profile reports" ON public.profile_reports;
 CREATE POLICY "Members can submit profile reports"
@@ -47,11 +46,32 @@ CREATE POLICY "Admins can manage profile reports"
   USING (EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()))
   WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()));
 
-DROP POLICY IF EXISTS "Admins can manage profile suspensions" ON public.profiles;
-CREATE POLICY "Admins can manage profile suspensions"
-  ON public.profiles FOR UPDATE TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()));
+-- Suspension changes are performed only through this SECURITY DEFINER function.
+-- Do not grant members direct UPDATE rights on suspension columns.
+CREATE OR REPLACE FUNCTION public.admin_set_profile_suspension(
+  target_user_id uuid,
+  should_suspend boolean,
+  reason text DEFAULT NULL
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()) THEN
+    RAISE EXCEPTION 'Only a COMRADE MKT administrator can suspend or reinstate profiles';
+  END IF;
+  UPDATE public.profiles
+  SET is_suspended = should_suspend,
+      suspension_reason = CASE WHEN should_suspend THEN reason ELSE NULL END,
+      suspended_at = CASE WHEN should_suspend THEN now() ELSE NULL END,
+      suspended_by = CASE WHEN should_suspend THEN auth.uid() ELSE NULL END
+  WHERE id = target_user_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Profile not found'; END IF;
+END;
+$;
+REVOKE ALL ON FUNCTION public.admin_set_profile_suspension(uuid, boolean, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_set_profile_suspension(uuid, boolean, text) TO authenticated;
 
--- The ordinary member profile policy still limits profile edits to auth.uid() = id.
--- The new suspension columns are writable only through the admin-only RLS policy.
+-- The ordinary member profile policy continues to limit profile edits to auth.uid() = id.
+-- No direct client grant is given for suspension fields.
