@@ -267,6 +267,19 @@ function showProfileAvatar(url){
  const name=document.querySelector('#profileForm [name="display_name"]').value||'CM';
  box.textContent=name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 }
+
+async function loadProfileTransactionConfirmations(){
+ const box=document.getElementById('profileTransactions');if(!currentUser)return;
+ const out=await db.from('marketplace_transactions').select('id,product_id,created_at').eq('seller_id',currentUser.id).eq('status','pending').order('created_at',{ascending:false});
+ if(out.error){box.innerHTML='<p class="modal-note">Transaction confirmations will appear after the database upgrade is activated.</p>';return;}
+ if(!out.data?.length){box.innerHTML='<p class="modal-note">No pending sale confirmations.</p>';return;}
+ box.innerHTML=out.data.map(t=>'<div class="transaction-row"><strong>'+escapeHtml(allListings.find(p=>p.id===t.product_id)?.title||'Marketplace item')+'</strong><span>Buyer says the purchase is complete.</span><button type="button" class="button button-primary" data-confirm-sale="'+t.id+'">Confirm sale</button></div>').join('');
+ box.querySelectorAll('[data-confirm-sale]').forEach(button=>button.addEventListener('click',async()=>{
+  button.disabled=true;const result=await db.from('marketplace_transactions').update({seller_confirmed:true}).eq('id',button.dataset.confirmSale);
+  if(result.error){alert(result.error.message);button.disabled=false;}else loadProfileTransactionConfirmations();
+ }));
+}
+
 async function openProfileEditor(){
  if(!currentUser){openAuth('login');return;}
  if(!currentProfile)await loadProfiles();
@@ -274,6 +287,7 @@ async function openProfileEditor(){
  form.elements.display_name.value=p.display_name||currentUser.user_metadata?.display_name||'';
  form.elements.member_type.value=p.member_type||'community';form.elements.location.value=p.location||'';
  form.elements.campus.value=p.campus||'';form.elements.bio.value=p.bio||'';
+ loadProfileTransactionConfirmations();
  selectedAvatarFile=null;document.getElementById('avatarInput').value='';
  showProfileAvatar(p.avatar_url||'');document.getElementById('profileMessage').textContent='';
  if(!profileDialog.open)profileDialog.showModal();
