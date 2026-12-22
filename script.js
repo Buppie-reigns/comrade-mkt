@@ -14,6 +14,9 @@ const searchInput = document.getElementById('searchInput');
 const conditionFilter = document.getElementById('conditionFilter');
 const sellDialog = document.getElementById('sellDialog');
 const authDialog = document.getElementById('authDialog');
+const profileDialog = document.getElementById('profileDialog');
+let currentProfile = null;
+let selectedAvatarFile = null;
 const money = value => 'KES ' + Number(value).toLocaleString('en-KE');
 const categoryEmoji = { Electronics:'📱', Books:'📚', Fashion:'👕', Furniture:'🪑', Other:'📦' };
 
@@ -168,6 +171,8 @@ async function loadProfiles() {
   const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at');
   if(error){console.warn('Could not load public seller profiles:',error);document.getElementById('sellerStatus').textContent='Seller profiles are temporarily unavailable. Please check the public profile access policy.';return;}
   profileMap=new Map((data||[]).map(profile=>[profile.id,profile]));
+  currentProfile=currentUser ? (profileMap.get(currentUser.id)||null) : null;
+  updateHeaderProfile();
   renderSellerDirectory();
   renderListings(allListings);
 }
@@ -204,21 +209,71 @@ async function loadListings() {
   renderListings(allListings);
   setStatus(allListings.length ? 'Live listings from the COMRADE MKT database.' : 'No listings yet. Sign in and publish the first item.');
 }
+
+function updateHeaderProfile(){
+ const button=document.getElementById('profileButton'), avatar=document.getElementById('headerAvatar');
+ if(!currentUser){avatar.textContent='♙';button.title='Log in or create an account';button.setAttribute('aria-label','Log in or create an account');return;}
+ const p=currentProfile||{display_name:currentUser.user_metadata?.display_name||'My profile'};
+ avatar.innerHTML=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="">':escapeHtml((p.display_name||'Me').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
+ button.title='Your profile';button.setAttribute('aria-label','Edit your profile');
+}
+function showProfileAvatar(url){
+ const box=document.getElementById('profileAvatarPreview');
+ if(url){box.innerHTML='<img src="'+escapeHtml(url)+'" alt="Profile photo">';return;}
+ const name=document.querySelector('#profileForm [name="display_name"]').value||'CM';
+ box.textContent=name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+}
+async function openProfileEditor(){
+ if(!currentUser){openAuth('login');return;}
+ if(!currentProfile)await loadProfiles();
+ const p=currentProfile||{},form=document.getElementById('profileForm');
+ form.elements.display_name.value=p.display_name||currentUser.user_metadata?.display_name||'';
+ form.elements.member_type.value=p.member_type||'community';form.elements.location.value=p.location||'';
+ form.elements.campus.value=p.campus||'';form.elements.bio.value=p.bio||'';
+ selectedAvatarFile=null;document.getElementById('avatarInput').value='';
+ showProfileAvatar(p.avatar_url||'');document.getElementById('profileMessage').textContent='';
+ if(!profileDialog.open)profileDialog.showModal();
+}
+document.getElementById('profileButton').addEventListener('click',openProfileEditor);
+document.getElementById('closeProfile').addEventListener('click',()=>profileDialog.close());
+document.getElementById('avatarInput').addEventListener('change',e=>{
+ const f=e.target.files?.[0]||null;if(!f){selectedAvatarFile=null;showProfileAvatar(currentProfile?.avatar_url||'');return;}
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){alert('Choose a JPG, PNG or WebP image under 5 MB.');e.target.value='';return;}
+ selectedAvatarFile=f;showProfileAvatar(URL.createObjectURL(f));
+});
+document.getElementById('profileForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentUser)return;
+ const f=e.currentTarget,b=document.getElementById('saveProfileButton'),m=document.getElementById('profileMessage');
+ b.disabled=true;m.textContent='Saving profile…';
+ try{
+  let avatar=currentProfile?.avatar_url||null;
+  if(selectedAvatarFile){
+   const ext=selectedAvatarFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+   const path=currentUser.id+'/avatar-'+crypto.randomUUID()+'.'+ext;
+   const up=await db.storage.from('product-images').upload(path,selectedAvatarFile,{cacheControl:'3600',contentType:selectedAvatarFile.type,upsert:false});
+   if(up.error)throw up.error;
+   avatar=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+  }
+  const patch={display_name:f.elements.display_name.value.trim(),member_type:f.elements.member_type.value,location:f.elements.location.value.trim()||null,campus:f.elements.campus.value.trim()||null,bio:f.elements.bio.value.trim()||null,avatar_url:avatar};
+  const out=await db.from('profiles').update(patch).eq('id',currentUser.id).select('id,display_name,avatar_url,member_type,campus,location,bio,created_at').single();
+  if(out.error)throw out.error;
+  currentProfile=out.data;profileMap.set(out.data.id,out.data);updateHeaderProfile();renderSellerDirectory();renderListings(allListings);
+  m.textContent='Profile saved.';selectedAvatarFile=null;setTimeout(()=>{if(profileDialog.open)profileDialog.close()},500);
+ }catch(err){m.textContent='Could not save: '+err.message;}finally{b.disabled=false;}
+});
+document.getElementById('profileLogoutButton').addEventListener('click',async()=>{
+ const out=await db.auth.signOut();if(out.error){alert(out.error.message);return;}
+ profileDialog.close();currentUser=null;currentProfile=null;updateHeaderProfile();await refreshSession();
+});
+
 async function refreshSession() {
   const { data } = await db.auth.getSession();
   currentUser = data.session?.user || null;
-  const loginButton = document.getElementById('loginButton');
-  loginButton.textContent = currentUser ? 'Log out' : 'Log in';
+  updateHeaderProfile();
   document.getElementById('sellTopButton').textContent = currentUser ? '＋ Sell an item' : '＋ Sell an item';
   renderListings(allListings);
 }
 
-document.getElementById('loginButton').addEventListener('click', async () => {
-  if (currentUser) {
-    const { error } = await db.auth.signOut();
-    if (error) alert(error.message); else { currentUser = null; await refreshSession(); }
-  } else openAuth('login');
-});
 document.getElementById('authSwitch').addEventListener('click', () => { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthForm(); });
 document.getElementById('closeAuth').addEventListener('click', () => authDialog.close());
 document.getElementById('authForm').addEventListener('submit', async event => {
@@ -339,7 +394,8 @@ document.getElementById('okInfo')?.addEventListener('click', () => document.getE
 document.getElementById('year').textContent = new Date().getFullYear();
 db.auth.onAuthStateChange((_event, session) => {
   currentUser = session?.user || null;
-  document.getElementById('loginButton').textContent = currentUser ? 'Log out' : 'Log in';
+  if(!currentUser)currentProfile=null;
+  updateHeaderProfile();
   renderListings(allListings);
   if (currentUser) loadProfiles();
 });
