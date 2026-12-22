@@ -8,6 +8,7 @@ const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let currentUser = null;
 let activeCategory = 'All';
 let authMode = 'login';
+let profileMap = new Map();
 const grid = document.getElementById('productGrid');
 const searchInput = document.getElementById('searchInput');
 const conditionFilter = document.getElementById('conditionFilter');
@@ -28,6 +29,7 @@ function updateAuthForm() {
   document.getElementById('authTitle').textContent = register ? 'Create your account' : 'Log in';
   document.getElementById('authIntro').textContent = register ? 'Register with your email to start using the marketplace.' : 'Log in to publish and manage your listings.';
   document.getElementById('nameField').classList.toggle('hidden', !register);
+  document.getElementById('registerProfileFields').classList.toggle('hidden', !register);
   document.querySelector('#authForm [name="display_name"]').required = register;
   document.getElementById('authSubmit').textContent = register ? 'Create account' : 'Log in';
   document.getElementById('authSwitch').textContent = register ? 'Already have an account? Log in' : 'Create an account instead';
@@ -44,13 +46,14 @@ function renderListings(items) {
   });
   grid.innerHTML = shown.map(item => {
     const itemCondition = item.condition === 'second_hand' ? 'Second-hand' : 'New';
-    const seller = item.seller_id === currentUser?.id ? 'You' : 'Student seller';
-    const initials = item.seller_id === currentUser?.id ? 'YOU' : 'CM';
+    const sellerProfile = profileMap.get(item.seller_id);
+    const seller = item.seller_id === currentUser?.id ? 'You' : (sellerProfile?.display_name || 'COMRADE MKT member');
+    const initials = item.seller_id === currentUser?.id ? 'YOU' : (seller.split(/\s+/).map(part => part[0]).slice(0,2).join('').toUpperCase() || 'CM');
     const phone = item.seller_whatsapp ? normalizePhone(item.seller_whatsapp) : '';
     const contact = phone ? `<a class="contact-link" href="https://wa.me/${escapeHtml(phone)}" target="_blank" rel="noopener">WhatsApp seller ↗</a>` : '<span class="contact-link">Contact unavailable</span>';
     const photo = Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls[0] : null;
     const visual = photo ? '<img class="product-photo" src="' + escapeHtml(photo) + '" alt="' + escapeHtml(item.title) + '" loading="lazy"><span class="condition-pill">' + itemCondition + '</span>' + (item.image_urls.length > 1 ? '<span class="photo-count">＋' + (item.image_urls.length - 1) + '</span>' : '') : '<span>' + (categoryEmoji[item.category] || '📦') + '</span><span class="condition-pill">' + itemCondition + '</span>';
-    return `<article class="product-card" data-product-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="View details for ${escapeHtml(item.title)}"><div class="product-visual ${String(item.category).toLowerCase()}">${visual}</div><div class="product-info"><span class="product-category">${escapeHtml(item.category)}</span><h3>${escapeHtml(item.title)}</h3><div class="product-price">${money(item.price)}</div><p class="product-description">${escapeHtml(item.description || 'Message the seller for more details.')}</p><div class="seller-row"><span class="seller-name"><span class="seller-avatar">${initials}</span>${seller}</span>${contact}</div></div></article>`;
+    return `<article class="product-card" data-product-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="View details for ${escapeHtml(item.title)}"><div class="product-visual ${String(item.category).toLowerCase()}">${visual}</div><div class="product-info"><span class="product-category">${escapeHtml(item.category)}</span><h3>${escapeHtml(item.title)}</h3><div class="product-price">${money(item.price)}</div><p class="product-description">${escapeHtml(item.description || 'Message the seller for more details.')}</p><div class="seller-row"><button type="button" class="seller-name seller-open" data-seller-id="${escapeHtml(item.seller_id)}"><span class="seller-avatar">${escapeHtml(initials)}</span>${escapeHtml(seller)}</button>${contact}</div></div></article>`;
   }).join('');
   document.getElementById('listingCount').textContent = `${shown.length} ${shown.length === 1 ? 'listing' : 'listings'}`;
   document.getElementById('emptyState').classList.toggle('hidden', shown.length !== 0);
@@ -98,7 +101,9 @@ function openProductDetails(productId) {
   document.getElementById('detailPrice').textContent = money(activeProduct.price);
   document.getElementById('detailCondition').textContent = activeProduct.condition === 'second_hand' ? 'Second-hand' : 'New';
   document.getElementById('detailDescription').textContent = activeProduct.description || 'No description provided.';
-  document.getElementById('detailSeller').textContent = activeProduct.seller_id === currentUser?.id ? 'You' : 'Student seller';
+  const detailSellerLink = document.getElementById('detailSellerLink');
+  detailSellerLink.textContent = (profileMap.get(activeProduct.seller_id)?.display_name || 'View seller storefront') + ' ↗';
+  detailSellerLink.dataset.sellerId = activeProduct.seller_id;
   const contact = document.getElementById('detailWhatsApp');
   contact.classList.toggle('hidden', !phone);
   if (phone) contact.href = 'https://wa.me/' + phone;
@@ -107,6 +112,8 @@ function openProductDetails(productId) {
 }
 
 grid.addEventListener('click', event => {
+  const sellerButton = event.target.closest('.seller-open');
+  if (sellerButton) { event.stopPropagation(); openSellerStorefront(sellerButton.dataset.sellerId); return; }
   if (event.target.closest('a, button')) return;
   const card = event.target.closest('.product-card');
   if (card) openProductDetails(card.dataset.productId);
@@ -119,6 +126,10 @@ grid.addEventListener('keydown', event => {
   openProductDetails(card.dataset.productId);
 });
 document.getElementById('closeProductDialog').addEventListener('click', () => productDialog.close());
+document.getElementById('detailSellerLink').addEventListener('click', () => openSellerStorefront(document.getElementById('detailSellerLink').dataset.sellerId));
+const sellerDialog = document.getElementById('sellerDialog');
+document.getElementById('closeSellerDialog').addEventListener('click', () => sellerDialog.close());
+document.getElementById('sellerDirectory').addEventListener('click', event => { const card = event.target.closest('[data-seller-id]'); if (card) openSellerStorefront(card.dataset.sellerId); });
 document.getElementById('galleryPrev').addEventListener('click', () => showProductPhoto(activePhotoIndex - 1));
 document.getElementById('galleryNext').addEventListener('click', () => showProductPhoto(activePhotoIndex + 1));
 document.getElementById('galleryThumbnails').addEventListener('click', event => {
@@ -130,11 +141,66 @@ productDialog.addEventListener('click', event => {
 });
 
 let allListings = [];
+
+function memberLabel(profile) { return profile?.member_type === 'student' ? 'Student' : 'Community member'; }
+function avatarHtml(profile, cls) {
+  const name = profile?.display_name || 'COMRADE MKT member';
+  const initials = name.trim().split(/\s+/).map(part => part[0]).slice(0,2).join('').toUpperCase() || 'CM';
+  return profile?.avatar_url
+    ? '<span class="' + cls + '"><img src="' + escapeHtml(profile.avatar_url) + '" alt="' + escapeHtml(name) + '"></span>'
+    : '<span class="' + cls + '">' + escapeHtml(initials) + '</span>';
+}
+function renderSellerDirectory() {
+  const ids = [...new Set(allListings.map(item => item.seller_id))];
+  const sellers = ids.map(id => profileMap.get(id)).filter(Boolean);
+  document.getElementById('sellerDirectory').innerHTML = sellers.map(profile => {
+    const count = allListings.filter(item => item.seller_id === profile.id).length;
+    const place = profile.location || profile.campus || memberLabel(profile);
+    return '<button type="button" class="seller-card" data-seller-id="' + escapeHtml(profile.id) + '">' +
+      avatarHtml(profile,'seller-card-avatar') + '<span class="seller-card-copy"><strong>' +
+      escapeHtml(profile.display_name || 'COMRADE MKT member') + '</strong><span>' +
+      escapeHtml(place) + ' · ' + count + (count === 1 ? ' item' : ' items') + '</span></span></button>';
+  }).join('');
+  document.getElementById('sellerCount').textContent = sellers.length + (sellers.length === 1 ? ' seller' : ' sellers');
+  document.getElementById('sellerStatus').textContent = sellers.length ? 'Discover active storefronts from across the COMRADE MKT community.' : 'No storefronts yet. The first active listing will open a seller storefront.';
+}
+async function loadProfiles() {
+  const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at');
+  if(error){console.warn('Could not load public seller profiles:',error);document.getElementById('sellerStatus').textContent='Seller profiles are temporarily unavailable. Please check the public profile access policy.';return;}
+  profileMap=new Map((data||[]).map(profile=>[profile.id,profile]));
+  renderSellerDirectory();
+  renderListings(allListings);
+}
+async function openSellerStorefront(sellerId) {
+  if(!sellerId)return;
+  let profile=profileMap.get(sellerId);
+  if(!profile){
+    const result=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at').eq('id',sellerId).maybeSingle();
+    if(result.error||!result.data){alert('This seller profile is not available yet.');return;}
+    profile=result.data;profileMap.set(sellerId,profile);
+  }
+  const products=allListings.filter(item=>item.seller_id===sellerId);
+  const location=[profile.location,profile.campus].filter(Boolean).join(' · ');
+  const content=document.getElementById('sellerProfileContent');
+  content.innerHTML='<div class="store-profile">'+avatarHtml(profile,'store-avatar')+'<div><h2>'+escapeHtml(profile.display_name||'COMRADE MKT member')+'</h2><p class="store-meta">'+escapeHtml(memberLabel(profile)+(location?' · '+location:''))+'</p><p class="store-meta">Member since '+new Date(profile.created_at).toLocaleDateString('en-KE',{month:'short',year:'numeric'})+'</p></div></div>'+
+    (profile.bio?'<p class="store-bio">'+escapeHtml(profile.bio)+'</p>':'')+
+    '<div class="store-products-heading"><h3>Available items</h3><span class="listing-count">'+products.length+' active</span></div>'+
+    (products.length?'<div class="store-products">'+products.map(item=>{
+      const photo=Array.isArray(item.image_urls)&&item.image_urls.length?'<img src="'+escapeHtml(item.image_urls[0])+'" alt="'+escapeHtml(item.title)+'">':'<div class="store-product-photo">'+(categoryEmoji[item.category]||'📦')+'</div>';
+      return '<article class="store-product" data-product-id="'+escapeHtml(item.id)+'">'+photo+'<div class="store-product-copy"><strong>'+escapeHtml(item.title)+'</strong><span>'+money(item.price)+'</span></div></article>';
+    }).join('')+'</div>':'<p class="modal-note">This member has not published any active items yet.</p>');
+  content.querySelectorAll('.store-product').forEach(card=>card.addEventListener('click',()=>{
+    sellerDialog.close();openProductDetails(card.dataset.productId);
+  }));
+  if(!sellerDialog.open)sellerDialog.showModal();
+}
+
 async function loadListings() {
   setStatus('Loading live marketplace listings…');
   const { data, error } = await db.from('products').select('id,seller_id,title,description,price,category,condition,seller_whatsapp,image_urls,status,created_at').eq('status','active').order('created_at',{ascending:false});
   if (error) { setStatus('Could not load listings. Check your Supabase table policies and connection.'); console.error(error); return; }
   allListings = data || [];
+  await loadProfiles();
   renderListings(allListings);
   setStatus(allListings.length ? 'Live listings from the COMRADE MKT database.' : 'No listings yet. Sign in and publish the first item.');
 }
@@ -166,7 +232,10 @@ document.getElementById('authForm').addEventListener('submit', async event => {
   try {
     if (authMode === 'register') {
       const display_name = String(form.get('display_name')).trim();
-      const { data, error } = await db.auth.signUp({ email, password, options: { data: { display_name } } });
+      const member_type = String(form.get('member_type') || 'community');
+      const location = String(form.get('location') || '').trim();
+      const campus = String(form.get('campus') || '').trim();
+      const { data, error } = await db.auth.signUp({ email, password, options: { data: { display_name, member_type, location, campus: campus || null } } });
       if (error) throw error;
       if (!data.session) { message.textContent = 'Account created. Check your email for the verification link, then log in.'; }
       else { message.textContent = 'Account created successfully.'; authDialog.close(); }
@@ -272,5 +341,6 @@ db.auth.onAuthStateChange((_event, session) => {
   currentUser = session?.user || null;
   document.getElementById('loginButton').textContent = currentUser ? 'Log out' : 'Log in';
   renderListings(allListings);
+  if (currentUser) loadProfiles();
 });
 (async () => { await refreshSession(); await loadListings(); })();
