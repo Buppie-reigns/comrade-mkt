@@ -110,6 +110,9 @@ function openProductDetails(productId) {
   const contact = document.getElementById('detailWhatsApp');
   contact.classList.toggle('hidden', !phone);
   if (phone) contact.href = 'https://wa.me/' + phone;
+  const recordButton=document.getElementById('recordTransactionButton');
+  recordButton.classList.toggle('hidden',!currentUser||currentUser.id===activeProduct.seller_id);
+  document.getElementById('transactionMessage').textContent='A review becomes available after both parties confirm the transaction.';
   showProductPhoto(0);
   if (!productDialog.open) productDialog.showModal();
 }
@@ -176,6 +179,43 @@ async function loadProfiles() {
   renderSellerDirectory();
   renderListings(allListings);
 }
+
+async function loadSellerReviews(sellerId){
+ const {data,error}=await db.from('marketplace_reviews').select('reviewer_id,rating,review_text,created_at').eq('reviewee_id',sellerId).order('created_at',{ascending:false}).limit(30);
+ if(error)return {html:'<p class="modal-note">Reviews will appear after the database upgrade is activated.</p>',average:null,count:0};
+ const rows=data||[],avg=rows.length?(rows.reduce((sum,r)=>sum+r.rating,0)/rows.length).toFixed(1):null;
+ return {average:avg,count:rows.length,html:rows.length?rows.map(r=>'<article class="review-card"><div><strong>'+escapeHtml(profileMap.get(r.reviewer_id)?.display_name||'Verified buyer')+'</strong><span>'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</span></div><p>'+escapeHtml(r.review_text||'Good transaction.')+'</p><small>'+new Date(r.created_at).toLocaleDateString('en-KE')+'</small></article>').join(''):'<p class="modal-note">No verified reviews yet.</p>'};
+}
+async function renderVerifiedReviewForm(sellerId,content){
+ if(!currentUser||currentUser.id===sellerId)return;
+ const t=await db.from('marketplace_transactions').select('id').eq('buyer_id',currentUser.id).eq('seller_id',sellerId).eq('status','completed').order('completed_at',{ascending:false}).limit(10);
+ if(t.error||!t.data?.length)return;
+ const ids=t.data.map(x=>x.id),old=await db.from('marketplace_reviews').select('transaction_id').eq('reviewer_id',currentUser.id).in('transaction_id',ids);
+ const txid=ids.find(id=>!(old.data||[]).some(x=>x.transaction_id===id));if(!txid)return;
+ const form=document.createElement('form');form.className='review-form';
+ form.innerHTML='<h3>Review this seller</h3><label>Rating<select name="rating"><option value="5">★★★★★ Excellent</option><option value="4">★★★★☆ Good</option><option value="3">★★★☆☆ Average</option><option value="2">★★☆☆☆ Poor</option><option value="1">★☆☆☆☆ Very poor</option></select></label><label>Your experience<textarea name="review_text" maxlength="500" rows="2" placeholder="Share a helpful comment (optional)"></textarea></label><button class="button button-primary" type="submit">Submit verified review</button><p class="modal-note" role="status"></p>';
+ form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button'),m=form.querySelector('.modal-note');b.disabled=true;
+  const out=await db.from('marketplace_reviews').insert({transaction_id:txid,reviewer_id:currentUser.id,reviewee_id:sellerId,rating:Number(form.elements.rating.value),review_text:form.elements.review_text.value.trim()||null});
+  if(out.error){m.textContent=out.error.message;b.disabled=false;}else{m.textContent='Verified review submitted.';const fresh=await loadSellerReviews(sellerId);document.getElementById('sellerReviewsList').innerHTML=fresh.html;document.getElementById('sellerRatingSummary').textContent=fresh.average?fresh.average+' / 5 · '+fresh.count+' reviews':'No verified reviews yet';form.querySelector('button').remove();}
+ });
+ content.appendChild(form);
+}
+async function loadPendingSellerConfirmations(sellerId,content){
+ if(!currentUser||currentUser.id!==sellerId)return;
+ const out=await db.from('marketplace_transactions').select('id,product_id,created_at').eq('seller_id',sellerId).eq('status','pending').order('created_at',{ascending:false});
+ if(out.error||!out.data?.length)return;
+ const section=document.createElement('section');section.className='seller-pending';
+ section.innerHTML='<h3>Confirm completed sales</h3>'+out.data.map(t=>'<div class="transaction-row"><strong>'+escapeHtml(allListings.find(p=>p.id===t.product_id)?.title||'Marketplace item')+'</strong><span>Buyer reported a completed purchase</span><button class="button button-primary" data-confirm="'+t.id+'">Confirm sale</button></div>').join('');
+ section.addEventListener('click',async e=>{const b=e.target.closest('[data-confirm]');if(!b)return;b.disabled=true;const result=await db.from('marketplace_transactions').update({seller_confirmed:true}).eq('id',b.dataset.confirm);if(result.error){alert(result.error.message);b.disabled=false;}else{b.closest('.transaction-row').remove();}});
+ content.prepend(section);
+}
+document.getElementById('recordTransactionButton').addEventListener('click',async()=>{
+ if(!currentUser||!activeProduct)return;const b=document.getElementById('recordTransactionButton'),m=document.getElementById('transactionMessage');b.disabled=true;m.textContent='Sending confirmation request to seller…';
+ const out=await db.from('marketplace_transactions').insert({product_id:activeProduct.id,buyer_id:currentUser.id,seller_id:activeProduct.seller_id});
+ if(out.error)m.textContent='Could not record: '+out.error.message;else m.textContent='Purchase recorded. The seller must confirm it before you can review them.';
+ b.disabled=false;
+});
+
 async function openSellerStorefront(sellerId) {
   if(!sellerId)return;
   let profile=profileMap.get(sellerId);
@@ -194,6 +234,10 @@ async function openSellerStorefront(sellerId) {
       const photo=Array.isArray(item.image_urls)&&item.image_urls.length?'<img src="'+escapeHtml(item.image_urls[0])+'" alt="'+escapeHtml(item.title)+'">':'<div class="store-product-photo">'+(categoryEmoji[item.category]||'📦')+'</div>';
       return '<article class="store-product" data-product-id="'+escapeHtml(item.id)+'">'+photo+'<div class="store-product-copy"><strong>'+escapeHtml(item.title)+'</strong><span>'+money(item.price)+'</span></div></article>';
     }).join('')+'</div>':'<p class="modal-note">This member has not published any active items yet.</p>');
+  const reviewData=await loadSellerReviews(sellerId);
+  content.insertAdjacentHTML('beforeend','<section class="store-reviews"><div class="store-products-heading"><h3>Seller reviews</h3><span id="sellerRatingSummary" class="listing-count">'+(reviewData.average?reviewData.average+' / 5 · '+reviewData.count+' reviews':'No verified reviews yet')+'</span></div><div id="sellerReviewsList">'+reviewData.html+'</div></section>');
+  await renderVerifiedReviewForm(sellerId,content);
+  await loadPendingSellerConfirmations(sellerId,content);
   content.querySelectorAll('.store-product').forEach(card=>card.addEventListener('click',()=>{
     sellerDialog.close();openProductDetails(card.dataset.productId);
   }));
