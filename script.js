@@ -158,7 +158,7 @@ function avatarHtml(profile, cls) {
 }
 function renderSellerDirectory() {
   const ids = [...new Set(allListings.map(item => item.seller_id))];
-  const sellers = ids.map(id => profileMap.get(id)).filter(Boolean);
+  const sellers = ids.map(id => profileMap.get(id)).filter(profile => profile && !profile.is_suspended);
   document.getElementById('sellerDirectory').innerHTML = sellers.map(profile => {
     const count = allListings.filter(item => item.seller_id === profile.id).length;
     const place = profile.location || profile.campus || memberLabel(profile);
@@ -171,7 +171,7 @@ function renderSellerDirectory() {
   document.getElementById('sellerStatus').textContent = sellers.length ? 'Discover active storefronts from across the COMRADE MKT community.' : 'No storefronts yet. The first active listing will open a seller storefront.';
 }
 async function loadProfiles() {
-  const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at');
+  const {data,error}=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason');
   if(error){console.warn('Could not load public seller profiles:',error);document.getElementById('sellerStatus').textContent='Seller profiles are temporarily unavailable. Please check the public profile access policy.';return;}
   profileMap=new Map((data||[]).map(profile=>[profile.id,profile]));
   currentProfile=currentUser ? (profileMap.get(currentUser.id)||null) : null;
@@ -220,15 +220,17 @@ async function openSellerStorefront(sellerId) {
   if(!sellerId)return;
   let profile=profileMap.get(sellerId);
   if(!profile){
-    const result=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at').eq('id',sellerId).maybeSingle();
+    const result=await db.from('profiles').select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason').eq('id',sellerId).maybeSingle();
     if(result.error||!result.data){alert('This seller profile is not available yet.');return;}
     profile=result.data;profileMap.set(sellerId,profile);
   }
   const products=allListings.filter(item=>item.seller_id===sellerId);
+  if(profile.is_suspended){alert('This account is temporarily suspended while an admin review is in progress.');return;}
   const location=[profile.location,profile.campus].filter(Boolean).join(' · ');
   const content=document.getElementById('sellerProfileContent');
   content.innerHTML='<div class="store-profile">'+avatarHtml(profile,'store-avatar')+'<div><h2>'+escapeHtml(profile.display_name||'COMRADE MKT member')+'</h2><p class="store-meta">'+escapeHtml(memberLabel(profile)+(location?' · '+location:''))+'</p><p class="store-meta">Member since '+new Date(profile.created_at).toLocaleDateString('en-KE',{month:'short',year:'numeric'})+'</p></div></div>'+
     (profile.bio?'<p class="store-bio">'+escapeHtml(profile.bio)+'</p>':'')+
+    '<div class="store-safety-actions"><button type="button" class="button button-outline" id="reportSellerButton">⚑ Report this profile</button><span class="store-safety-note">Reports are reviewed confidentially.</span></div>'+
     '<div class="store-products-heading"><h3>Available items</h3><span class="listing-count">'+products.length+' active</span></div>'+
     (products.length?'<div class="store-products">'+products.map(item=>{
       const photo=Array.isArray(item.image_urls)&&item.image_urls.length?'<img src="'+escapeHtml(item.image_urls[0])+'" alt="'+escapeHtml(item.title)+'">':'<div class="store-product-photo">'+(categoryEmoji[item.category]||'📦')+'</div>';
@@ -238,6 +240,8 @@ async function openSellerStorefront(sellerId) {
   content.insertAdjacentHTML('beforeend','<section class="store-reviews"><div class="store-products-heading"><h3>Seller reviews</h3><span id="sellerRatingSummary" class="listing-count">'+(reviewData.average?reviewData.average+' / 5 · '+reviewData.count+' reviews':'No verified reviews yet')+'</span></div><div id="sellerReviewsList">'+reviewData.html+'</div></section>');
   await renderVerifiedReviewForm(sellerId,content);
   await loadPendingSellerConfirmations(sellerId,content);
+  const reportButton=document.getElementById('reportSellerButton');
+  if(reportButton){reportButton.addEventListener('click',()=>openProfileReport(sellerId));}
   content.querySelectorAll('.store-product').forEach(card=>card.addEventListener('click',()=>{
     sellerDialog.close();openProductDetails(card.dataset.productId);
   }));
@@ -248,7 +252,7 @@ async function loadListings() {
   setStatus('Loading live marketplace listings…');
   const { data, error } = await db.from('products').select('id,seller_id,title,description,price,category,condition,seller_whatsapp,image_urls,status,created_at').eq('status','active').order('created_at',{ascending:false});
   if (error) { setStatus('Could not load listings. Check your Supabase table policies and connection.'); console.error(error); return; }
-  allListings = data || [];
+  allListings = (data || []).filter(item => !profileMap.get(item.seller_id)?.is_suspended);
   await loadProfiles();
   renderListings(allListings);
   setStatus(allListings.length ? 'Live listings from the COMRADE MKT database.' : 'No listings yet. Sign in and publish the first item.');
@@ -292,6 +296,26 @@ async function openProfileEditor(){
  showProfileAvatar(p.avatar_url||'');document.getElementById('profileMessage').textContent='';
  if(!profileDialog.open)profileDialog.showModal();
 }
+
+const reportDialog=document.getElementById('reportDialog');
+let reportedProfileId=null;
+function openProfileReport(profileId){
+ if(!currentUser){openAuth('login');document.getElementById('authMessage').textContent='Log in before reporting a profile.';return;}
+ if(profileId===currentUser.id){alert('You cannot report your own profile.');return;}
+ reportedProfileId=profileId;document.getElementById('reportForm').reset();document.getElementById('reportMessage').textContent='';
+ if(!reportDialog.open)reportDialog.showModal();
+}
+document.getElementById('closeReport').addEventListener('click',()=>reportDialog.close());
+document.getElementById('reportForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(!currentUser||!reportedProfileId)return;
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),message=document.getElementById('reportMessage');
+ button.disabled=true;message.textContent='Submitting confidential report…';
+ const result=await db.from('profile_reports').insert({reported_user_id:reportedProfileId,reporter_id:currentUser.id,reason:form.elements.reason.value,details:form.elements.details.value.trim()});
+ if(result.error){message.textContent=result.error.code==='23505'?'You already have an open report about this profile. Our team will review it.':'Could not submit report: '+result.error.message;button.disabled=false;return;}
+ message.textContent='Report submitted. The COMRADE MKT admin team has been notified for review.';
+ button.textContent='Report submitted';setTimeout(()=>{if(reportDialog.open)reportDialog.close();button.disabled=false;button.textContent='Submit confidential report';},1200);
+});
+
 document.getElementById('profileButton').addEventListener('click',openProfileEditor);
 document.getElementById('closeProfile').addEventListener('click',()=>profileDialog.close());
 document.getElementById('avatarInput').addEventListener('change',e=>{
@@ -313,7 +337,7 @@ document.getElementById('profileForm').addEventListener('submit',async e=>{
    avatar=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
   }
   const patch={display_name:f.elements.display_name.value.trim(),member_type:f.elements.member_type.value,location:f.elements.location.value.trim()||null,campus:f.elements.campus.value.trim()||null,bio:f.elements.bio.value.trim()||null,avatar_url:avatar};
-  const out=await db.from('profiles').update(patch).eq('id',currentUser.id).select('id,display_name,avatar_url,member_type,campus,location,bio,created_at').single();
+  const out=await db.from('profiles').update(patch).eq('id',currentUser.id).select('id,display_name,avatar_url,member_type,campus,location,bio,created_at,is_suspended,suspension_reason').single();
   if(out.error)throw out.error;
   currentProfile=out.data;profileMap.set(out.data.id,out.data);updateHeaderProfile();renderSellerDirectory();renderListings(allListings);
   m.textContent='Profile saved.';selectedAvatarFile=null;setTimeout(()=>{if(profileDialog.open)profileDialog.close()},500);
@@ -401,6 +425,7 @@ productImagesInput.addEventListener('change', () => {
 document.getElementById('listingForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!currentUser) { sellDialog.close(); openAuth('login'); return; }
+  if(currentProfile?.is_suspended){alert('Your account is suspended pending an admin review. You cannot publish listings during this period.');return;}
   const form = new FormData(event.currentTarget);
   const title = String(form.get('title')).trim();
   const price = Number(form.get('price'));
