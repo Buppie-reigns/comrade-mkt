@@ -56,7 +56,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_profile_suspension(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.id = auth.uid()) THEN
     RAISE EXCEPTION 'Only a COMRADE MKT administrator can suspend or reinstate profiles';
@@ -69,7 +69,7 @@ BEGIN
   WHERE id = target_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Profile not found'; END IF;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.admin_set_profile_suspension(uuid, boolean, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_set_profile_suspension(uuid, boolean, text) TO authenticated;
 
