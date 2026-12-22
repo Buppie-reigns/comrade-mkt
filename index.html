@@ -9,33 +9,34 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#home" aria-label="COMRADE MKT home"><span class="brand-mark">C</span><span>COMRADE <b>MKT</b></span></a>
-    <nav class="desktop-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#sellers">Sellers</a><a href="#how-it-works">How it works</a></nav>
-    <div class="header-actions"><button class="button button-primary" id="sellTopButton">＋ Sell an item</button><button class="profile-icon-button" id="profileButton" type="button" aria-label="Open your profile" title="Your profile"><span id="headerAvatar">♙</span></button></div>
+    <a class="brand" href="#home" aria-label="COMRADE MKT home"><span class="brand-mark">C</span><span class="brand-word">comrade<span class="brand-period">.</span><small>CAMPUS MARKETPLACE</small></span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a class="nav-active" href="#browse">Marketplace</a><a href="#browse">Categories</a><a href="#sellers">Sellers</a><a href="#how-it-works">How it works</a></nav>
+    <div class="header-actions"><button class="button button-primary" id="sellTopButton">＋ Sell on Comrade</button><button class="profile-icon-button" id="profileButton" type="button" aria-label="Open your profile" title="Your profile"><span id="headerAvatar">♙</span></button></div>
   </header>
 
   <main id="home">
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="live-dot"></span> YOUR CAMPUS. YOUR COMMUNITY. YOUR MARKET.</span>
-        <h1>Find what you need.<br><span>Sell what you have.</span></h1>
-        <p>A shared marketplace for students, local businesses and the community around them. Discover great finds or open your own storefront.</p>
-        <div class="hero-actions"><a class="button button-primary button-large" href="#browse">Explore marketplace <span>→</span></a><button class="button button-outline button-large" id="sellHeroButton">Post an item</button></div>
-        <div class="trust-line"><span>✓ Campus-focused</span><span>✓ New & pre-loved</span><span>✓ Buyer protection planned</span></div>
+        <span class="hero-trust"><span class="live-dot"></span> MADE FOR THE MMUST COMMUNITY</span>
+        <h1>Buy, sell & swap<br><span>with comrades.</span></h1>
+        <p>Your campus marketplace for textbooks, tech, fashion, hostel essentials and more — made by students, for students.</p>
+        <div class="hero-search search-bar"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search textbooks, gadgets, rooms..." aria-label="Search listings"><button id="searchButton" class="button button-primary">Search</button></div>
+        <div class="hero-popular"><strong>Popular:</strong><button type="button" data-hero-search="Books">Textbooks</button><button type="button" data-hero-search="Electronics">Phones & gadgets</button><button type="button" data-hero-search="Fashion">Sneakers</button><button type="button" data-hero-search="Furniture">Hostel essentials</button></div>
+        <div class="trust-line"><span>✓ Campus-focused</span><span>✓ Student storefronts</span><span>✓ Community reporting</span></div>
       </div>
-      <div class="hero-art" aria-label="Marketplace categories illustration">
-        <div class="art-card art-card-main"><div class="art-icon">🎧</div><div><small>JUST LISTED</small><strong>Wireless headphones</strong><b>KES 1,500</b></div><span class="art-tag">Pre-loved</span></div>
-        <div class="art-card art-card-book"><span>📚</span><div><small>STUDY ESSENTIALS</small><strong>Course books</strong></div></div>
-        <div class="art-card art-card-laptop"><span>💻</span><div><small>TECH DEALS</small><strong>Laptops & gadgets</strong></div></div>
-        <div class="art-spark">✳</div>
+      <div class="hero-art" aria-label="Illustration of campus marketplace items">
+        <div class="hero-orbit"></div><div class="hero-student-card"><div class="student-illustration"><span>📚</span><span>🎒</span><span>📱</span></div><div class="student-card-copy"><small>THE CAMPUS MARKETPLACE</small><strong>Good finds.<br>Great comrades.</strong><span>Discover something useful today.</span></div></div>
+        <div class="floating-product floating-book"><span>📖</span><div><small>STUDY ESSENTIALS</small><strong>Books & notes</strong></div></div>
+        <div class="floating-product floating-tech"><span>💻</span><div><small>TECH FINDS</small><strong>Phones & gadgets</strong></div></div>
+        <div class="floating-product floating-fashion"><span>👟</span><div><small>FRESH FINDS</small><strong>Fashion & more</strong></div></div>
+        <div class="hero-spark hero-spark-one">✳</div><div class="hero-spark hero-spark-two">✦</div>
       </div>
     </section>
 
     <section class="search-section" id="browse">
-      <div class="section-heading"><div><span class="eyebrow">THE COMMUNITY MARKETPLACE</span><h2>What are you looking for?</h2></div><span class="listing-count" id="listingCount">Loading listings…</span></div>
-      <div class="search-bar"><span>⌕</span><input id="searchInput" type="search" placeholder="Search for books, phones, furniture..." aria-label="Search listings"><button id="searchButton" class="button button-primary">Search</button></div>
+      <div class="section-heading"><div><span class="eyebrow">FRESH FINDS FROM YOUR COMMUNITY</span><h2>Explore the marketplace</h2></div><span class="listing-count" id="listingCount">Loading listings…</span></div>
       <div class="filters" id="categoryFilters" aria-label="Filter by category">
-        <button class="filter active" data-category="All">All items</button><button class="filter" data-category="Electronics">Electronics</button><button class="filter" data-category="Books">Books</button><button class="filter" data-category="Fashion">Fashion</button><button class="filter" data-category="Furniture">Furniture</button><button class="filter" data-category="Other">Other</button>
+        <button class="filter active" data-category="All">✦ All items</button><button class="filter" data-category="Books">▤ Textbooks & notes</button><button class="filter" data-category="Electronics">▣ Phones & gadgets</button><button class="filter" data-category="Fashion">♧ Fashion</button><button class="filter" data-category="Furniture">⌂ Hostel & living</button><button class="filter" data-category="Other">＋ Other</button>
         <select id="conditionFilter" aria-label="Filter by condition"><option value="All">Any condition</option><option value="New">New</option><option value="Second-hand">Second-hand</option></select>
       </div>
       <div class="product-grid" id="productGrid" aria-live="polite"></div>
@@ -47,29 +48,7 @@
 
     <section class="how-section" id="how-it-works"><div class="section-heading"><div><span class="eyebrow">SIMPLE, COMMUNITY-WIDE TRADING</span><h2>How COMRADE MKT works</h2></div></div><div class="steps"><article><span class="step-number">01</span><div class="step-icon">🔍</div><h3>Discover</h3><p>Browse products and services listed by students and community members.</p></article><article><span class="step-number">02</span><div class="step-icon">🤝</div><h3>Connect</h3><p>Visit a seller storefront, ask questions and arrange a safe handover.</p></article><article><span class="step-number">03</span><div class="step-icon">🛡️</div><h3>Buy with confidence</h3><p>Our planned protected-payment process will help handle payment, delivery confirmation and disputes.</p></article></div></section>
 
-    <section class="sell-banner"><div><span class="eyebrow">HAVE SOMETHING TO SELL?</span><h2>Your next customer could be nearby.</h2><p>List your item and connect with buyers across campus and the surrounding community.</p></div><button class="button button-light button-large" id="sellBottomButton">Start selling <span>→</span></button></section>
-  </main>
-
-  <footer><a class="brand footer-brand" href="#home"><span class="brand-mark">C</span><span>COMRADE <b>MKT</b></span></a><p>Your community, your marketplace.</p><small>© <span id="year"></span> COMRADE MKT. Built for everyone.</small></footer>
-
-  <dialog id="sellDialog" class="modal"><form id="listingForm"><div class="modal-head"><div><span class="eyebrow">SELL ON CAMPUS</span><h2>Post an item</h2></div><button type="button" class="close-button" id="closeDialog" aria-label="Close">×</button></div><p class="modal-note">Your listing will be published to the shared marketplace. Only share a WhatsApp number you are comfortable showing to potential buyers.</p><label>Item name<input name="title" required maxlength="60" placeholder="e.g. Scientific calculator"></label><div class="form-row"><label>Price (KES)<input name="price" type="number" min="1" required placeholder="1500"></label><label>Category<select name="category"><option>Electronics</option><option>Books</option><option>Fashion</option><option>Furniture</option><option>Other</option></select></label></div><label>Condition<select name="condition"><option value="second_hand">Second-hand</option><option value="new">New</option></select></label><label>Short description<textarea name="description" rows="3" maxlength="500" placeholder="Describe the item's condition and details"></textarea></label><label>Product photos <span class="upload-hint">(up to 5 images, 5 MB each)</span><input id="productImages" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="upload-help">Choose clear JPG, PNG or WebP photos of the item.</span></label><div id="imagePreview" class="image-preview" aria-live="polite"></div><label>WhatsApp number<input name="seller_whatsapp" type="tel" required placeholder="e.g. 07XXXXXXXX"></label><button class="button button-primary button-full" type="submit">Publish listing</button></form></dialog>
-
-  <dialog id="productDialog" class="product-dialog" aria-label="Product details">
-    <div class="product-dialog-head">
-      <span class="eyebrow">PRODUCT DETAILS</span>
-      <button type="button" class="close-button" id="closeProductDialog" aria-label="Close product details">×</button>
-    </div>
-    <div class="product-dialog-layout">
-      <section class="gallery-panel" aria-label="Product photo gallery">
-        <div class="gallery-main">
-          <button type="button" class="gallery-arrow gallery-prev" id="galleryPrev" aria-label="Previous photo">‹</button>
-          <img id="galleryMainImage" alt="Product photo">
-          <div id="galleryNoPhoto" class="gallery-no-photo hidden">📦<span>No photos available</span></div>
-          <button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="Next photo">›</button>
-          <span id="galleryPosition" class="gallery-position"></span>
-        </div>
-        <div id="galleryThumbnails" class="gallery-thumbnails" aria-label="Choose a product photo"></div>
-      </section>
+    <section class="sell-banner"><div class="sell-banner-copy"><span class="eyebrow">HAVE SOMETHING TO SELL?</span><h2>Sell in a few simple steps.</h2><p>Snap it. Price it. Meet a comrade. Connect with buyers around campus.</p><ul><li>Free to list</li><li>Your own seller storefront</li><li>Connect directly with buyers</li></ul></div><div class="sell-banner-art"><span>📦</span><div><small>YOUR NEXT SALE STARTS HERE</small><strong>List it on Comrade.</strong></div></div><button class="button button-light button-large" id="sellBottomButton">Start selling <span>→</span></button></section>
       <section class="product-detail-info">
         <span id="detailCategory" class="product-category"></span>
         <h2 id="detailTitle"></h2>
