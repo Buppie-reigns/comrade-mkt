@@ -5,7 +5,7 @@ BEGIN;
 
 -- Keep the oldest conversation for each buyer/seller pair and move every
 -- message from duplicate product-specific conversations into that thread.
-CREATE TEMP TABLE chat_conversation_merge ON COMMIT DROP AS
+CREATE TEMP TABLE chat_conversation_merge AS
 WITH ranked AS (
   SELECT
     id,
@@ -65,5 +65,7 @@ BEGIN
   END IF;
 END
 $$;
+
+DROP TABLE IF EXISTS chat_conversation_merge;
 
 COMMIT;
