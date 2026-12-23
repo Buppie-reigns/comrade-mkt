@@ -11,7 +11,7 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="COMRADE MKT home"><span class="brand-mark">C</span><span>COMRADE <b>MKT</b></span></a>
     <nav class="desktop-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#sellers">Sellers</a><a href="#how-it-works">How it works</a></nav>
-    <div class="header-actions"><button class="chat-header-button" id="chatButton" type="button" aria-label="Open messages" title="Messages">☏ <span id="chatUnreadCount" class="chat-unread-count hidden">0</span></button><button class="button button-primary" id="sellTopButton">＋ Sell an item</button><button class="profile-icon-button" id="profileButton" type="button" aria-label="Open your profile" title="Your profile"><span id="headerAvatar">♙</span></button></div>
+    <div class="header-actions"><button class="notification-header-button" id="notificationButton" type="button" aria-label="Open notifications" title="Notifications">♧ <span id="notificationUnreadCount" class="chat-unread-count hidden">0</span></button><button class="chat-header-button" id="chatButton" type="button" aria-label="Open messages" title="Messages">☏ <span id="chatUnreadCount" class="chat-unread-count hidden">0</span></button><button class="button button-primary" id="sellTopButton">＋ Sell an item</button><button class="profile-icon-button" id="profileButton" type="button" aria-label="Open your profile" title="Your profile"><span id="headerAvatar">♙</span></button></div>
   </header>
 
   <main id="home">
@@ -101,6 +101,13 @@
           <form id="chatMessageForm" class="chat-composer"><textarea name="body" rows="1" maxlength="2000" placeholder="Write a message…" required aria-label="Write a message"></textarea><button class="button button-primary" type="submit" aria-label="Send message">Send ↑</button></form>
         </div>
       </section>
+    </div>
+  </dialog>
+  <dialog id="notificationDialog" class="notification-dialog" aria-label="Notifications">
+    <div class="notification-panel">
+      <div class="notification-heading"><div><span class="eyebrow">COMRADE MKT</span><h2>Notifications</h2></div><div class="notification-heading-actions"><button type="button" id="markAllNotificationsRead" class="notification-mark-read">Mark all read</button><button type="button" class="close-button" id="closeNotifications" aria-label="Close notifications">×</button></div></div>
+      <p id="notificationStatus" class="notification-status">Your marketplace updates will appear here.</p>
+      <div id="notificationList" class="notification-list"></div>
     </div>
   </dialog>
   <dialog id="reportDialog" class="modal small-modal" aria-label="Report a profile"><form id="reportForm"><div class="modal-head"><div><span class="eyebrow">COMMUNITY SAFETY</span><h2>Report this profile</h2></div><button type="button" class="close-button" id="closeReport" aria-label="Close">×</button></div><p class="modal-note">Tell our review team what happened. Reports are confidential and are reviewed by the COMRADE MKT admin.</p><label>Reason<select name="reason" required><option value="">Choose a reason</option><option value="Suspected scam or fraud">Suspected scam or fraud</option><option value="Fake or misleading listing">Fake or misleading listing</option><option value="Asked for payment then disappeared">Asked for payment then disappeared</option><option value="Harassment or abusive behaviour">Harassment or abusive behaviour</option><option value="Impersonation">Impersonation</option><option value="Other safety concern">Other safety concern</option></select></label><label>What happened?<textarea name="details" rows="4" maxlength="1500" required placeholder="Include relevant details. Do not share passwords or sensitive personal information."></textarea></label><p id="reportMessage" class="modal-note" role="status"></p><button class="button button-primary button-full" type="submit">Submit confidential report</button></form></dialog>
