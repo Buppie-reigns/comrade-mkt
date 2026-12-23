@@ -169,3 +169,60 @@ BEGIN
   END IF;
 END
 $$;
+
+
+-- Notify sellers when an administrator or workflow changes a listing's status.
+CREATE OR REPLACE FUNCTION public.notify_marketplace_listing_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    PERFORM public.create_marketplace_notification(
+      NEW.seller_id, NULL, 'listing_status', 'Listing status updated',
+      'The status of "' || COALESCE(NEW.title, 'your listing') || '" is now ' || COALESCE(NEW.status, 'updated') || '.',
+      NEW.id
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS marketplace_listing_status_notification ON public.products;
+CREATE TRIGGER marketplace_listing_status_notification
+AFTER UPDATE OF status ON public.products
+FOR EACH ROW EXECUTE FUNCTION public.notify_marketplace_listing_status();
+
+-- Notify a member when their account is suspended or reinstated.
+CREATE OR REPLACE FUNCTION public.notify_marketplace_account_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.is_suspended IS DISTINCT FROM OLD.is_suspended THEN
+    IF NEW.is_suspended THEN
+      PERFORM public.create_marketplace_notification(
+        NEW.id, NULL, 'account_suspended', 'Account access restricted',
+        'Your account has been suspended. Open your profile to review the appeal instructions.',
+        NEW.id
+      );
+    ELSE
+      PERFORM public.create_marketplace_notification(
+        NEW.id, NULL, 'account_reinstated', 'Account access restored',
+        'Your account suspension has been lifted. You can use the marketplace again.',
+        NEW.id
+      );
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS marketplace_account_status_notification ON public.profiles;
+CREATE TRIGGER marketplace_account_status_notification
+AFTER UPDATE OF is_suspended ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.notify_marketplace_account_status();
