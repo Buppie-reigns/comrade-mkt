@@ -293,6 +293,72 @@ document.getElementById('chatMessageForm').addEventListener('submit',async e=>{
  button.disabled=false;field.focus();
 });
 
+
+/* In-app notification centre */
+const notificationDialog=document.getElementById('notificationDialog');
+const notificationList=document.getElementById('notificationList');
+let notificationRealtimeChannel=null;
+function setNotificationUnread(count){
+ const badge=document.getElementById('notificationUnreadCount');
+ badge.textContent=count>99?'99+':String(count);
+ badge.classList.toggle('hidden',!count);
+}
+async function refreshNotificationUnread(){
+ if(!currentUser){setNotificationUnread(0);return;}
+ const out=await db.from('marketplace_notifications').select('id',{count:'exact',head:true}).is('read_at',null);
+ if(!out.error)setNotificationUnread(out.count||0);
+}
+function notificationDate(value){
+ return new Date(value).toLocaleString('en-KE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function notificationIcon(type){
+ return ({chat_message:'✉',transaction_request:'↗',transaction_completed:'✓',new_review:'★'})[type]||'•';
+}
+async function loadNotifications(){
+ if(!currentUser){notificationList.innerHTML='<p class="notification-empty">Log in to view your notifications.</p>';return;}
+ const status=document.getElementById('notificationStatus');
+ status.textContent='Loading your updates…';
+ const out=await db.from('marketplace_notifications').select('id,notification_type,title,body,entity_id,created_at,read_at').order('created_at',{ascending:false}).limit(50);
+ if(out.error){status.textContent='Could not load notifications: '+out.error.message;return;}
+ const rows=out.data||[];
+ status.textContent=rows.length?rows.length+' recent updates':'Your marketplace updates will appear here.';
+ notificationList.innerHTML=rows.length?rows.map(n=>'<button type="button" class="notification-item '+(n.read_at?'':'unread')+'" data-notification-id="'+n.id+'" data-notification-type="'+escapeHtml(n.notification_type)+'" data-notification-entity="'+escapeHtml(n.entity_id||'')+'"><span class="notification-icon">'+notificationIcon(n.notification_type)+'</span><span class="notification-copy"><strong>'+escapeHtml(n.title)+'</strong><span>'+escapeHtml(n.body)+'</span><small>'+notificationDate(n.created_at)+'</small></span>'+(n.read_at?'':'<i class="notification-unread-dot"></i>')+'</button>').join(''):'<p class="notification-empty">No notifications yet. New messages and marketplace activity will show up here.</p>';
+ await refreshNotificationUnread();
+}
+function startNotificationRealtime(){
+ if(notificationRealtimeChannel)db.removeChannel(notificationRealtimeChannel);
+ notificationRealtimeChannel=null;
+ if(!currentUser)return;
+ notificationRealtimeChannel=db.channel('notifications-'+currentUser.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'marketplace_notifications',filter:'recipient_id=eq.'+currentUser.id},async()=>{
+  await refreshNotificationUnread();
+  if(notificationDialog.open)await loadNotifications();
+ }).subscribe();
+}
+async function openNotificationCentre(){
+ if(!currentUser){openAuth('login');document.getElementById('authMessage').textContent='Log in to view your notifications.';return;}
+ await refreshSuspensionAccess();
+ if(currentProfile?.is_suspended)return;
+ if(!notificationDialog.open)notificationDialog.showModal();
+ await loadNotifications();
+}
+document.getElementById('notificationButton').addEventListener('click',openNotificationCentre);
+document.getElementById('closeNotifications').addEventListener('click',()=>notificationDialog.close());
+notificationDialog.addEventListener('click',e=>{if(e.target===notificationDialog)notificationDialog.close();});
+document.getElementById('markAllNotificationsRead').addEventListener('click',async()=>{
+ if(!currentUser)return;
+ const result=await db.from('marketplace_notifications').update({read_at:new Date().toISOString()}).is('read_at',null);
+ if(result.error){document.getElementById('notificationStatus').textContent='Could not mark notifications read: '+result.error.message;return;}
+ await loadNotifications();
+});
+notificationList.addEventListener('click',async e=>{
+ const item=e.target.closest('[data-notification-id]');if(!item||!currentUser)return;
+ const id=item.dataset.notificationId,type=item.dataset.notificationType,entity=item.dataset.notificationEntity;
+ const result=await db.from('marketplace_notifications').update({read_at:new Date().toISOString()}).eq('id',id);
+ if(result.error){alert('Could not update notification: '+result.error.message);return;}
+ item.classList.remove('unread');item.querySelector('.notification-unread-dot')?.remove();await refreshNotificationUnread();
+ if(type==='chat_message'&&entity){notificationDialog.close();await openChatCenter(entity);}
+});
+
 function memberLabel(profile) { return profile?.member_type === 'student' ? 'Student' : 'Community member'; }
 function avatarHtml(profile, cls) {
   const name = profile?.display_name || 'COMRADE MKT member';
@@ -675,7 +741,7 @@ db.auth.onAuthStateChange((_event, session) => {
   if(!currentUser)currentProfile=null;
   updateHeaderProfile();
   renderListings(allListings);
-  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); }
-  else { stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} setChatUnread(0); }
+  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); refreshNotificationUnread(); startNotificationRealtime(); }
+  else { stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} if(notificationRealtimeChannel){db.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null;} setChatUnread(0); setNotificationUnread(0); }
 });
 (async () => { await refreshSession(); await loadListings(); })();
