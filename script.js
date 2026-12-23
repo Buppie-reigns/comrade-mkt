@@ -424,12 +424,6 @@ document.getElementById('categoryFilters').addEventListener('click', event => {
   document.querySelectorAll('.filter').forEach(el => el.classList.toggle('active', el === button));
   renderListings(allListings);
 });
-document.querySelectorAll('[data-hero-search]').forEach(button=>button.addEventListener('click',()=>{
-  activeCategory=button.dataset.heroSearch;
-  document.querySelectorAll('.filter').forEach(el=>el.classList.toggle('active',el.dataset.category===activeCategory));
-  renderListings(allListings);
-  document.getElementById('browse').scrollIntoView({behavior:'smooth'});
-}));
 searchInput.addEventListener('input', () => renderListings(allListings));
 conditionFilter.addEventListener('change', () => renderListings(allListings));
 document.getElementById('searchButton').addEventListener('click', () => renderListings(allListings));
