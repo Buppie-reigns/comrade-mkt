@@ -1,3 +1,36 @@
+// Shared light/dark/system theme preference. Stored locally on this device.
+(function initComradeTheme(){
+  const key='comrade-mkt-theme';
+  const valid=['light','dark','system'];
+  let preference=localStorage.getItem(key);
+  if(!valid.includes(preference))preference='system';
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(){
+    const resolved=preference==='system'?(media.matches?'dark':'light'):preference;
+    document.documentElement.dataset.theme=resolved;
+    document.body.dataset.theme=resolved;
+    const button=document.getElementById('themeToggle');
+    if(button){
+      const icon=button.querySelector('.theme-toggle-icon');
+      const label=button.querySelector('.theme-toggle-label');
+      if(icon)icon.textContent=preference==='system'?'◐':preference==='dark'?'☀':'☾';
+      if(label)label.textContent=preference==='system'?'System':preference==='dark'?'Dark':'Light';
+      button.setAttribute('aria-label','Colour theme: '+preference+'. Activate to change theme.');
+      button.title='Colour theme: '+preference+' (click to change)';
+    }
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    apply();
+    const button=document.getElementById('themeToggle');
+    if(button)button.addEventListener('click',()=>{
+      preference=preference==='system'?'light':preference==='light'?'dark':'system';
+      localStorage.setItem(key,preference);apply();
+    });
+  });
+  media.addEventListener?.('change',()=>{if(preference==='system')apply();});
+  apply();
+})();
+
 // COMRADE MKT — Supabase-connected frontend.
 // The publishable key is designed for browser use. Never put a service_role/secret key here.
 const SUPABASE_URL = 'https://kmkfexumqgutclcsqlja.supabase.co';
