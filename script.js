@@ -181,17 +181,26 @@ async function loadProfiles() {
   renderListings(allListings);
 }
 
+function sellerRatingLabel(average,count){
+ if(average===null||average===undefined||!count)return 'No verified reviews yet';
+ const value=Number(average),rounded=Math.max(0,Math.min(5,Math.round(value)));
+ return '★'.repeat(rounded)+'☆'.repeat(5-rounded)+'  '+value.toFixed(1)+' / 5 · '+count+' '+(count===1?'review':'reviews');
+}
 async function loadSellerReviews(sellerId){
  const [reviewsResult,summaryResult]=await Promise.all([
   db.from('marketplace_reviews').select('reviewer_id,rating,review_text,created_at').eq('reviewee_id',sellerId).order('created_at',{ascending:false}).limit(30),
-  db.rpc('get_seller_rating_summary',{target_seller_id:sellerId})
+  db.from('marketplace_seller_rating_summary').select('average_rating,review_count').eq('seller_id',sellerId).maybeSingle()
  ]);
  if(reviewsResult.error)return {html:'<p class="modal-note">Reviews are temporarily unavailable. Please try again later.</p>',average:null,count:0};
+ if(summaryResult.error)console.warn('Could not load seller rating summary:',summaryResult.error);
  const rows=reviewsResult.data||[];
- const summary=Array.isArray(summaryResult.data)?summaryResult.data[0]:summaryResult.data;
- const avg=summary?.average_rating!==null&&summary?.average_rating!==undefined?Number(summary.average_rating).toFixed(1):(rows.length?(rows.reduce((sum,r)=>sum+r.rating,0)/rows.length).toFixed(1):null);
- const count=summary?.total_reviews!==null&&summary?.total_reviews!==undefined?Number(summary.total_reviews):rows.length;
- return {average:avg,count,html:rows.length?rows.map(r=>'<article class="review-card"><div><strong>'+escapeHtml(profileMap.get(r.reviewer_id)?.display_name||'Verified buyer')+'</strong><span>'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</span></div><p>'+escapeHtml(r.review_text||'Good transaction.')+'</p><small>'+new Date(r.created_at).toLocaleDateString('en-KE')+'</small></article>').join(''):'<p class="modal-note">No verified reviews yet.</p>'};
+ const average=summaryResult.data?.average_rating!==null&&summaryResult.data?.average_rating!==undefined
+  ? Number(summaryResult.data.average_rating).toFixed(1)
+  : (rows.length?(rows.reduce((sum,r)=>sum+r.rating,0)/rows.length).toFixed(1):null);
+ const count=summaryResult.data?.review_count!==null&&summaryResult.data?.review_count!==undefined
+  ? Number(summaryResult.data.review_count)
+  : rows.length;
+ return {average,count,html:rows.length?rows.map(r=>'<article class="review-card"><div><strong>'+escapeHtml(profileMap.get(r.reviewer_id)?.display_name||'Verified buyer')+'</strong><span>'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</span></div><p>'+escapeHtml(r.review_text||'Good transaction.')+'</p><small>'+new Date(r.created_at).toLocaleDateString('en-KE')+'</small></article>').join(''):'<p class="modal-note">No verified reviews yet.</p>'};
 }
 async function renderVerifiedReviewForm(sellerId,content){
  if(!currentUser||currentUser.id===sellerId)return;
