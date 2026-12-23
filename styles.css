@@ -146,3 +146,28 @@
  .chat-message-bubble{max-width:88%}
  .chat-header-button{height:39px;min-width:40px;padding:0 10px}
 }
+
+
+/* Notification centre */
+.notification-header-button{position:relative;border:1px solid #dce8df;background:#f1f7f2;color:var(--green);border-radius:11px;min-width:44px;height:42px;padding:0 12px;font:800 18px 'DM Sans';cursor:pointer}
+.notification-dialog{border:0;border-radius:18px;padding:0;width:min(480px,calc(100% - 28px));max-width:480px;max-height:min(680px,calc(100vh - 36px));overflow:hidden;box-shadow:0 25px 90px #10251c66}
+.notification-dialog::backdrop{background:#10251c99;backdrop-filter:blur(4px)}
+.notification-panel{display:flex;flex-direction:column;max-height:min(680px,calc(100vh - 36px));background:#fff}
+.notification-heading{display:flex;align-items:center;justify-content:space-between;padding:22px 20px 12px;border-bottom:1px solid var(--line)}
+.notification-heading h2{font:800 23px Manrope;margin:6px 0 0}
+.notification-heading-actions{display:flex;align-items:center;gap:12px}
+.notification-mark-read{border:0;background:transparent;color:var(--green);font:700 10px 'DM Sans';cursor:pointer}
+.notification-status{font-size:11px;color:var(--muted);padding:0 20px;margin:12px 0}
+.notification-list{overflow:auto}
+.notification-item{width:100%;display:flex;align-items:flex-start;gap:12px;padding:15px 19px;border:0;border-top:1px solid #eef2ef;background:#fff;text-align:left;cursor:pointer}
+.notification-item:hover{background:#f7faf8}
+.notification-item.unread{background:#f3f8f4}
+.notification-icon{width:37px;height:37px;flex:0 0 37px;border-radius:50%;display:grid;place-items:center;background:#e6f2e9;color:var(--green);font-size:17px;font-weight:800}
+.notification-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.notification-copy strong{font-size:12px;color:var(--ink)}
+.notification-copy>span{font-size:11px;line-height:1.5;color:#66746c}
+.notification-copy small{font-size:9px;color:#89958d}
+.notification-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin:5px 2px 0}
+.notification-empty{padding:25px 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:760px){.notification-header-button{height:39px;min-width:40px;padding:0 10px}}
+@media(max-width:520px){.notification-dialog{width:100vw;max-width:none;max-height:100dvh;height:100dvh;margin:0;border-radius:0}.notification-panel{max-height:100dvh;height:100%}}
