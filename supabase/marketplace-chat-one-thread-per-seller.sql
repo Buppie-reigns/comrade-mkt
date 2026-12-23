@@ -3,12 +3,6 @@
 
 BEGIN;
 
--- Remove the old product-specific uniqueness rule before changing the
--- surviving conversation's product_id. Otherwise an existing conversation
--- for that product can cause a duplicate-key failure during consolidation.
-ALTER TABLE public.marketplace_conversations
-  DROP CONSTRAINT IF EXISTS marketplace_conversations_unique_product_chat;
-
 -- Keep the oldest conversation for each buyer/seller pair and move every
 -- message from duplicate product-specific conversations into that thread.
 CREATE TEMP TABLE chat_conversation_merge ON COMMIT DROP AS
@@ -44,28 +38,18 @@ SET entity_id = merge.keep_id
 FROM chat_conversation_merge AS merge
 WHERE n.entity_id = merge.old_id;
 
--- Keep the most recently active listing as the conversation's display context.
-WITH latest AS (
-  SELECT DISTINCT ON (buyer_id, seller_id)
-    buyer_id, seller_id, product_id, updated_at
-  FROM public.marketplace_conversations
-  ORDER BY buyer_id, seller_id, updated_at DESC, created_at DESC
-)
-UPDATE public.marketplace_conversations AS keep
-SET product_id = latest.product_id,
-    updated_at = GREATEST(keep.updated_at, latest.updated_at)
-FROM latest
-WHERE keep.buyer_id = latest.buyer_id
-  AND keep.seller_id = latest.seller_id
-  AND NOT EXISTS (
-    SELECT 1
-    FROM chat_conversation_merge AS merge
-    WHERE merge.old_id = keep.id
-  );
+-- Keep the oldest conversation's existing product_id as its display context.
+-- Do not rewrite product_id here: the legacy product-specific unique constraint
+-- may reject that update when another thread already uses the same listing.
 
 DELETE FROM public.marketplace_conversations AS duplicate
 USING chat_conversation_merge AS merge
 WHERE duplicate.id = merge.old_id;
+
+-- Once duplicates are removed, replace product-specific uniqueness with
+-- one conversation per buyer/seller pair.
+ALTER TABLE public.marketplace_conversations
+  DROP CONSTRAINT IF EXISTS marketplace_conversations_unique_product_chat;
 
 DO $$
 BEGIN
