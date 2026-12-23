@@ -6,6 +6,10 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9-v-BWV98TFsUxXT7zSVPg_NoxTGTjL
 const { createClient } = window.supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let currentUser = null;
+let pendingChatProductId = null;
+let activeChatConversation = null;
+let activeChatChannel = null;
+let chatConversations = [];
 let activeCategory = 'All';
 let authMode = 'login';
 let profileMap = new Map();
@@ -54,7 +58,7 @@ function renderListings(items) {
     const seller = item.seller_id === currentUser?.id ? 'You' : (sellerProfile?.display_name || 'COMRADE MKT member');
     const initials = item.seller_id === currentUser?.id ? 'YOU' : (seller.split(/\s+/).map(part => part[0]).slice(0,2).join('').toUpperCase() || 'CM');
     const phone = item.seller_whatsapp ? normalizePhone(item.seller_whatsapp) : '';
-    const contact = phone ? `<a class="contact-link" href="https://wa.me/${escapeHtml(phone)}" target="_blank" rel="noopener">WhatsApp seller ↗</a>` : '<span class="contact-link">Contact unavailable</span>';
+    const contact = item.seller_id !== currentUser?.id ? `<button type="button" class="contact-link message-seller-button" data-product-id="${escapeHtml(item.id)}">Message seller</button>` : '<span class="contact-link">Your listing</span>';
     const photo = Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls[0] : null;
     const visual = photo ? '<img class="product-photo" src="' + escapeHtml(photo) + '" alt="' + escapeHtml(item.title) + '" loading="lazy"><span class="condition-pill">' + itemCondition + '</span>' + (item.image_urls.length > 1 ? '<span class="photo-count">＋' + (item.image_urls.length - 1) + '</span>' : '') : '<span>' + (categoryEmoji[item.category] || '📦') + '</span><span class="condition-pill">' + itemCondition + '</span>';
     return `<article class="product-card" data-product-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="View details for ${escapeHtml(item.title)}"><div class="product-visual ${String(item.category).toLowerCase()}">${visual}</div><div class="product-info"><span class="product-category">${escapeHtml(item.category)}</span><h3>${escapeHtml(item.title)}</h3><div class="product-price">${money(item.price)}</div><p class="product-description">${escapeHtml(item.description || 'Message the seller for more details.')}</p><div class="seller-row"><button type="button" class="seller-name seller-open" data-seller-id="${escapeHtml(item.seller_id)}"><span class="seller-avatar">${escapeHtml(initials)}</span>${escapeHtml(seller)}</button>${contact}</div></div></article>`;
@@ -99,7 +103,6 @@ function openProductDetails(productId) {
   activeProduct = allListings.find(item => String(item.id) === String(productId));
   if (!activeProduct) return;
   const photos = Array.isArray(activeProduct.image_urls) ? activeProduct.image_urls : [];
-  const phone = activeProduct.seller_whatsapp ? normalizePhone(activeProduct.seller_whatsapp) : '';
   document.getElementById('detailCategory').textContent = activeProduct.category || 'Other';
   document.getElementById('detailTitle').textContent = activeProduct.title || 'Untitled item';
   document.getElementById('detailPrice').textContent = money(activeProduct.price);
@@ -108,9 +111,9 @@ function openProductDetails(productId) {
   const detailSellerLink = document.getElementById('detailSellerLink');
   detailSellerLink.textContent = (profileMap.get(activeProduct.seller_id)?.display_name || 'View seller storefront') + ' ↗';
   detailSellerLink.dataset.sellerId = activeProduct.seller_id;
-  const contact = document.getElementById('detailWhatsApp');
-  contact.classList.toggle('hidden', !phone);
-  if (phone) contact.href = 'https://wa.me/' + phone;
+  const messageButton = document.getElementById('messageSellerButton');
+  messageButton.classList.toggle('hidden', currentUser?.id === activeProduct.seller_id);
+  messageButton.disabled = false;
   const recordButton=document.getElementById('recordTransactionButton');
   recordButton.classList.toggle('hidden',!currentUser||currentUser.id===activeProduct.seller_id);
   document.getElementById('transactionMessage').textContent='A review becomes available after both parties confirm the transaction.';
@@ -119,6 +122,8 @@ function openProductDetails(productId) {
 }
 
 grid.addEventListener('click', event => {
+  const messageButton = event.target.closest('.message-seller-button');
+  if (messageButton) { event.stopPropagation(); const product=allListings.find(item=>String(item.id)===String(messageButton.dataset.productId)); if(product) startChatForProduct(product); return; }
   const sellerButton = event.target.closest('.seller-open');
   if (sellerButton) { event.stopPropagation(); openSellerStorefront(sellerButton.dataset.sellerId); return; }
   if (event.target.closest('a, button')) return;
@@ -134,6 +139,7 @@ grid.addEventListener('keydown', event => {
 });
 document.getElementById('closeProductDialog').addEventListener('click', () => productDialog.close());
 document.getElementById('detailSellerLink').addEventListener('click', () => openSellerStorefront(document.getElementById('detailSellerLink').dataset.sellerId));
+document.getElementById('messageSellerButton').addEventListener('click',()=>{if(activeProduct)startChatForProduct(activeProduct);});
 const sellerDialog = document.getElementById('sellerDialog');
 document.getElementById('closeSellerDialog').addEventListener('click', () => sellerDialog.close());
 document.getElementById('sellerDirectory').addEventListener('click', event => { const card = event.target.closest('[data-seller-id]'); if (card) openSellerStorefront(card.dataset.sellerId); });
@@ -147,7 +153,136 @@ productDialog.addEventListener('click', event => {
   if (event.target === productDialog) productDialog.close();
 });
 
+
 let allListings = [];
+
+const chatDialog=document.getElementById('chatDialog');
+const chatList=document.getElementById('chatConversationList');
+const chatMessages=document.getElementById('chatMessages');
+function chatTime(value){return new Date(value).toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});}
+function chatDate(value){const d=new Date(value);return d.toLocaleDateString('en-KE',{day:'numeric',month:'short'});}
+function stopChatRealtime(){if(activeChatChannel){db.removeChannel(activeChatChannel);activeChatChannel=null;}}
+function setChatUnread(count){
+ const badge=document.getElementById('chatUnreadCount');
+ badge.textContent=count>99?'99+':String(count);
+ badge.classList.toggle('hidden',!count);
+}
+async function refreshChatUnread(){
+ if(!currentUser){setChatUnread(0);return;}
+ const out=await db.from('marketplace_messages').select('id',{count:'exact',head:true}).neq('sender_id',currentUser.id).is('read_at',null);
+ if(!out.error)setChatUnread(out.count||0);
+}
+async function loadChatInbox(){
+ if(!currentUser){chatList.innerHTML='<p class="chat-inbox-empty">Log in to view your messages.</p>';return;}
+ document.getElementById('chatInboxStatus').textContent='Loading your conversations…';
+ const out=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').or('buyer_id.eq.'+currentUser.id+',seller_id.eq.'+currentUser.id).order('updated_at',{ascending:false});
+ if(out.error){document.getElementById('chatInboxStatus').textContent='Could not load conversations. '+out.error.message;return;}
+ chatConversations=out.data||[];
+ if(!chatConversations.length){chatList.innerHTML='<p class="chat-inbox-empty">No conversations yet. Open a product and tap “Message seller” to start one.</p>';document.getElementById('chatInboxStatus').textContent='Your private conversations appear here.';setChatUnread(0);return;}
+ const ids=chatConversations.map(c=>c.id);
+ const [unread,last]=await Promise.all([
+  db.from('marketplace_messages').select('conversation_id').in('conversation_id',ids).neq('sender_id',currentUser.id).is('read_at',null),
+  db.from('marketplace_messages').select('conversation_id,body,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false})
+ ]);
+ const unreadCounts=new Map(),latest=new Map();
+ (unread.data||[]).forEach(m=>unreadCounts.set(m.conversation_id,(unreadCounts.get(m.conversation_id)||0)+1));
+ (last.data||[]).forEach(m=>{if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);});
+ const partnerIds=[...new Set(chatConversations.map(c=>c.buyer_id===currentUser.id?c.seller_id:c.buyer_id))];
+ const productIds=[...new Set(chatConversations.map(c=>c.product_id))];
+ const [profiles,products]=await Promise.all([
+  db.from('profiles').select('id,display_name,avatar_url').in('id',partnerIds),
+  db.from('products').select('id,title').in('id',productIds)
+ ]);
+ const partnerMap=new Map((profiles.data||[]).map(p=>[p.id,p]));
+ const productMap=new Map((products.data||[]).map(p=>[p.id,p]));
+ const unreadTotal=[...unreadCounts.values()].reduce((a,b)=>a+b,0);setChatUnread(unreadTotal);
+ document.getElementById('chatInboxStatus').textContent=chatConversations.length+' '+(chatConversations.length===1?'conversation':'conversations');
+ chatList.innerHTML=chatConversations.map(c=>{
+  const partnerId=c.buyer_id===currentUser.id?c.seller_id:c.buyer_id,p=partnerMap.get(partnerId)||{},lastMessage=latest.get(c.id),count=unreadCounts.get(c.id)||0;
+  const title=productMap.get(c.product_id)?.title||'Marketplace item';
+  const avatar=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="">':escapeHtml((p.display_name||'CM').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
+  const preview=lastMessage?(lastMessage.sender_id===currentUser.id?'You: ':'')+lastMessage.body:'Start the conversation';
+  return '<button type="button" class="chat-conversation-item '+(activeChatConversation?.id===c.id?'active':'')+'" data-conversation-id="'+c.id+'"><span class="chat-list-avatar">'+avatar+'</span><span class="chat-list-copy"><strong>'+escapeHtml(p.display_name||'COMRADE MKT member')+'</strong><small>'+escapeHtml(title)+'</small><span>'+escapeHtml(preview)+'</span></span><span class="chat-list-meta">'+(lastMessage?chatDate(lastMessage.created_at):'')+(count?'<b>'+count+'</b>':'')+'</span></button>';
+ }).join('');
+}
+async function loadChatMessages(){
+ if(!activeChatConversation||!currentUser)return;
+ const out=await db.from('marketplace_messages').select('id,sender_id,body,created_at').eq('conversation_id',activeChatConversation.id).order('created_at',{ascending:true});
+ if(out.error){chatMessages.innerHTML='<p class="chat-inbox-empty">Could not load messages: '+escapeHtml(out.error.message)+'</p>';return;}
+ chatMessages.innerHTML=(out.data||[]).map(m=>'<div class="chat-message-row '+(m.sender_id===currentUser.id?'mine':'theirs')+'"><div class="chat-message-bubble">'+escapeHtml(m.body).replace(/\n/g,'<br>')+'<small>'+chatTime(m.created_at)+'</small></div></div>').join('')||'<p class="chat-first-message">This is the beginning of your conversation. Say hello!</p>';
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+ await db.from('marketplace_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',activeChatConversation.id).neq('sender_id',currentUser.id).is('read_at',null);
+ await refreshChatUnread();
+}
+async function openChatThread(conversationId){
+ if(!currentUser)return;
+ const c=chatConversations.find(x=>x.id===conversationId);
+ if(!c)return;
+ activeChatConversation=c;
+ const partnerId=c.buyer_id===currentUser.id?c.seller_id:c.buyer_id;
+ let partner=profileMap.get(partnerId);
+ if(!partner){const p=await db.from('profiles').select('id,display_name,avatar_url').eq('id',partnerId).maybeSingle();partner=p.data||{display_name:'COMRADE MKT member'};}
+ const product=allListings.find(p=>p.id===c.product_id);
+ document.getElementById('chatPartnerName').textContent=partner.display_name||'COMRADE MKT member';
+ document.getElementById('chatPartnerAvatar').innerHTML=partner.avatar_url?'<img src="'+escapeHtml(partner.avatar_url)+'" alt="">':escapeHtml((partner.display_name||'CM').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
+ document.getElementById('chatPartnerStatus').textContent='Private conversation';
+ document.getElementById('chatProductContext').textContent='Regarding: '+(product?.title||'Marketplace item');
+ document.getElementById('chatEmptyState').classList.add('hidden');
+ document.getElementById('chatActiveThread').classList.remove('hidden');
+ chatDialog.classList.add('thread-open');
+ await loadChatMessages();
+ stopChatRealtime();
+ activeChatChannel=db.channel('chat-'+c.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'marketplace_messages',filter:'conversation_id=eq.'+c.id},async payload=>{
+  if(activeChatConversation?.id!==c.id)return;
+  await loadChatMessages();await loadChatInbox();
+ }).subscribe();
+ await loadChatInbox();
+}
+async function openChatCenter(conversationId=null){
+ if(!currentUser){openAuth('login');document.getElementById('authMessage').textContent='Log in to access Comrade Chat.';return;}
+ await refreshSuspensionAccess();
+ if(currentProfile?.is_suspended)return;
+ if(!chatDialog.open)chatDialog.showModal();
+ chatDialog.classList.remove('thread-open');
+ document.getElementById('chatActiveThread').classList.add('hidden');
+ document.getElementById('chatEmptyState').classList.remove('hidden');
+ await loadChatInbox();
+ if(conversationId)await openChatThread(conversationId);
+ else if(chatConversations.length)await openChatThread(chatConversations[0].id);
+}
+async function startChatForProduct(product){
+ if(!product)return;
+ if(!currentUser){pendingChatProductId=product.id;openAuth('login');document.getElementById('authMessage').textContent='Log in or create an account before messaging a seller.';return;}
+ if(currentUser.id===product.seller_id){alert('You cannot message yourself about your own listing.');return;}
+ if(product.status&&product.status!=='active'){alert('This listing is no longer available for new conversations.');return;}
+ await refreshSuspensionAccess();if(currentProfile?.is_suspended)return;
+ let existing=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).eq('product_id',product.id).maybeSingle();
+ if(existing.error){alert('Chat is not ready yet. Please try again after the database setup is complete.');return;}
+ let conversation=existing.data;
+ if(!conversation){
+  const created=await db.from('marketplace_conversations').insert({buyer_id:currentUser.id,seller_id:product.seller_id,product_id:product.id}).select('id,buyer_id,seller_id,product_id,updated_at').single();
+  if(created.error){
+   if(created.error.code==='23505'){const retry=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).eq('product_id',product.id).single();conversation=retry.data;}
+   else{alert('Could not start chat: '+created.error.message);return;}
+  }else conversation=created.data;
+ }
+ if(!conversation){alert('Could not open this conversation. Please try again.');return;}
+ await openChatCenter(conversation.id);
+}
+document.getElementById('chatButton').addEventListener('click',()=>openChatCenter());
+document.getElementById('closeChat').addEventListener('click',()=>{stopChatRealtime();chatDialog.close();});
+chatDialog.addEventListener('click',e=>{if(e.target===chatDialog){stopChatRealtime();chatDialog.close();}});
+chatList.addEventListener('click',e=>{const item=e.target.closest('[data-conversation-id]');if(item)openChatThread(item.dataset.conversationId);});
+document.getElementById('chatBackButton').addEventListener('click',()=>{chatDialog.classList.remove('thread-open');document.getElementById('chatActiveThread').classList.add('hidden');document.getElementById('chatEmptyState').classList.remove('hidden');stopChatRealtime();loadChatInbox();});
+document.getElementById('chatMessageForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentUser||!activeChatConversation)return;
+ const form=e.currentTarget,field=form.elements.body,button=form.querySelector('button[type="submit"]'),body=field.value.trim();
+ if(!body)return;
+ button.disabled=true;
+ const out=await db.from('marketplace_messages').insert({conversation_id:activeChatConversation.id,sender_id:currentUser.id,body});
+ if(out.error){alert('Message not sent: '+out.error.message);}else{field.value='';await loadChatMessages();await loadChatInbox();}
+ button.disabled=false;field.focus();
+});
 
 function memberLabel(profile) { return profile?.member_type === 'student' ? 'Student' : 'Community member'; }
 function avatarHtml(profile, cls) {
@@ -431,7 +566,7 @@ document.getElementById('authForm').addEventListener('submit', async event => {
       authDialog.close(); event.currentTarget.reset();
     }
   } catch (error) { message.textContent = error.message || 'Something went wrong. Please try again.'; }
-  finally { button.disabled = false; await refreshSession(); }
+  finally { button.disabled = false; await refreshSession(); if(currentUser&&pendingChatProductId){const product=allListings.find(p=>String(p.id)===String(pendingChatProductId));pendingChatProductId=null;if(product)await startChatForProduct(product);} }
 });
 
 document.getElementById('categoryFilters').addEventListener('click', event => {
