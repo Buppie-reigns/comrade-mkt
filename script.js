@@ -58,7 +58,6 @@ function renderListings(items) {
     const sellerProfile = profileMap.get(item.seller_id);
     const seller = item.seller_id === currentUser?.id ? 'You' : (sellerProfile?.display_name || 'COMRADE MKT member');
     const initials = item.seller_id === currentUser?.id ? 'YOU' : (seller.split(/\s+/).map(part => part[0]).slice(0,2).join('').toUpperCase() || 'CM');
-    const phone = item.seller_whatsapp ? normalizePhone(item.seller_whatsapp) : '';
     const contact = item.seller_id !== currentUser?.id ? `<button type="button" class="contact-link message-seller-button" data-product-id="${escapeHtml(item.id)}">Message seller</button>` : '<span class="contact-link">Your listing</span>';
     const photo = Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls[0] : null;
     const visual = photo ? '<img class="product-photo" src="' + escapeHtml(photo) + '" alt="' + escapeHtml(item.title) + '" loading="lazy"><span class="condition-pill">' + itemCondition + '</span>' + (item.image_urls.length > 1 ? '<span class="photo-count">＋' + (item.image_urls.length - 1) + '</span>' : '') : '<span>' + (categoryEmoji[item.category] || '📦') + '</span><span class="condition-pill">' + itemCondition + '</span>';
