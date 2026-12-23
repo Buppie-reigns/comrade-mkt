@@ -171,3 +171,61 @@
 .notification-empty{padding:25px 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:760px){.notification-header-button{height:39px;min-width:40px;padding:0 10px}}
 @media(max-width:520px){.notification-dialog{width:100vw;max-width:none;max-height:100dvh;height:100dvh;margin:0;border-radius:0}.notification-panel{max-height:100dvh;height:100%}}
+
+
+/* Comrade Chat: keep the message history scrollable and the reply composer visible. */
+.chat-dialog,
+.chat-dialog .chat-shell,
+.chat-dialog .chat-thread-pane,
+.chat-dialog .chat-active-thread {
+  min-height: 0;
+}
+.chat-dialog .chat-shell {
+  height: 100%;
+  overflow: hidden;
+}
+.chat-dialog .chat-inbox-pane,
+.chat-dialog .chat-thread-pane {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.chat-dialog .chat-active-thread {
+  flex: 1 1 0;
+  height: auto;
+  overflow: hidden;
+}
+.chat-dialog .chat-thread-header,
+.chat-dialog .chat-product-context,
+.chat-dialog .chat-composer {
+  flex: 0 0 auto;
+}
+.chat-dialog .chat-messages {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.chat-dialog .chat-composer {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 650px) {
+  .chat-dialog .chat-shell,
+  .chat-dialog.thread-open .chat-thread-pane,
+  .chat-dialog.thread-open .chat-active-thread {
+    height: 100%;
+    min-height: 0;
+  }
+  .chat-dialog .chat-messages {
+    min-height: 0;
+    height: 0;
+    padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+  .chat-dialog .chat-composer {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
