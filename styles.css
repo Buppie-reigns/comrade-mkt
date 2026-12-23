@@ -78,3 +78,6 @@
 
 /* Suspended-member access and appeal screen */
 .suspension-dialog{border:0;border-radius:20px;padding:30px;width:min(520px,calc(100% - 28px));max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 25px 90px #10251c66}.suspension-dialog::backdrop{background:#10251cdd;backdrop-filter:blur(5px)}.suspension-dialog h2{font:800 26px/1.2 Manrope;margin:10px 0}.suspension-dialog>p{font-size:13px;line-height:1.65;color:var(--muted)}.suspension-symbol{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff0e9;color:#a33b2b;font-size:24px;font-weight:800;margin-bottom:17px}.suspension-reason{padding:12px;background:#fff8f5;border:1px solid #f1ded6;border-radius:10px}.suspension-timeline{background:#f5f9f6;border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}.suspension-timeline strong{font-size:12px}.suspension-timeline ol{padding-left:19px;margin:9px 0 0;font-size:11px;line-height:1.7;color:#64736a}.suspension-dialog label{display:block;font-size:11px;font-weight:700;margin:13px 0}.suspension-dialog textarea{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #dfe7e1;border-radius:9px;font:13px 'DM Sans';resize:vertical}
+
+/* Seller reputation summary */
+.store-rating{margin:8px 0 0;color:#a97819;font-size:13px;font-weight:800;letter-spacing:.2px}
