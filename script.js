@@ -312,7 +312,7 @@ function notificationDate(value){
  return new Date(value).toLocaleString('en-KE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 }
 function notificationIcon(type){
- return ({chat_message:'✉',transaction_request:'↗',transaction_completed:'✓',new_review:'★'})[type]||'•';
+ return ({chat_message:'✉',transaction_request:'↗',transaction_completed:'✓',new_review:'★',listing_status:'▣',account_suspended:'!',account_reinstated:'✓'})[type]||'•';
 }
 async function loadNotifications(){
  if(!currentUser){notificationList.innerHTML='<p class="notification-empty">Log in to view your notifications.</p>';return;}
