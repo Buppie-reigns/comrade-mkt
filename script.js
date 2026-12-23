@@ -408,6 +408,7 @@ async function loadListings() {
   await loadProfiles();
   renderListings(allListings);
   setStatus(allListings.length ? 'Live listings from the COMRADE MKT database.' : 'No listings yet. Sign in and publish the first item.');
+  if(currentUser&&pendingChatProductId){const product=allListings.find(p=>String(p.id)===String(pendingChatProductId));if(product){pendingChatProductId=null;await startChatForProduct(product);}}
 }
 
 function updateHeaderProfile(){
@@ -566,7 +567,7 @@ document.getElementById('authForm').addEventListener('submit', async event => {
       authDialog.close(); event.currentTarget.reset();
     }
   } catch (error) { message.textContent = error.message || 'Something went wrong. Please try again.'; }
-  finally { button.disabled = false; await refreshSession(); if(currentUser&&pendingChatProductId){const product=allListings.find(p=>String(p.id)===String(pendingChatProductId));pendingChatProductId=null;if(product)await startChatForProduct(product);} }
+  finally { button.disabled = false; await refreshSession(); if(currentUser&&pendingChatProductId){const product=allListings.find(p=>String(p.id)===String(pendingChatProductId));if(product){pendingChatProductId=null;await startChatForProduct(product);}} }
 });
 
 document.getElementById('categoryFilters').addEventListener('click', event => {
