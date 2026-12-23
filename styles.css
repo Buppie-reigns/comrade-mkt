@@ -229,3 +229,41 @@
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Site-wide theme control */
+:root{color-scheme:light}
+html[data-theme="dark"],body[data-theme="dark"]{color-scheme:dark;--ink:#edf4ef;--muted:#a7b5ad;--green:#63c294;--green-dark:#48a97a;--mint:#20382c;--line:#34443b;--paper:#121a16;--cream:#19231d;--shadow:0 18px 50px rgba(0,0,0,.28)}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:700 12px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{border-color:var(--green)}
+.theme-toggle-icon{font-size:16px;line-height:1}
+body[data-theme="dark"]{background:var(--paper);color:var(--ink)}
+body[data-theme="dark"] .topbar,body[data-theme="dark"] footer{background:#151f19;border-color:var(--line);color:var(--ink)}
+body[data-theme="dark"] .desktop-nav a,body[data-theme="dark"] .hero-copy>p,body[data-theme="dark"] .trust-line,body[data-theme="dark"] .section-subtitle,body[data-theme="dark"] .demo-note,body[data-theme="dark"] .listing-count{color:var(--muted)}
+body[data-theme="dark"] .hero{background:linear-gradient(110deg,#192a20 0%,#1b2b22 53%,#22372a 100%)}
+body[data-theme="dark"] .hero-art:before{background:#294735}
+body[data-theme="dark"] .hero-art:after{border-color:#496b54}
+body[data-theme="dark"] .art-card,body[data-theme="dark"] .product-card,body[data-theme="dark"] .seller-card,body[data-theme="dark"] .step-card,body[data-theme="dark"] .search-bar,body[data-theme="dark"] .filters select{background:#1b2821;border-color:#34443b;color:var(--ink)}
+body[data-theme="dark"] .art-card small,body[data-theme="dark"] .art-card strong,body[data-theme="dark"] .art-card b,body[data-theme="dark"] .product-card strong,body[data-theme="dark"] .seller-card strong,body[data-theme="dark"] .product-price,body[data-theme="dark"] .section-heading h2,body[data-theme="dark"] .how-section h2,body[data-theme="dark"] .how-section h3{color:var(--ink)}
+body[data-theme="dark"] .art-tag,body[data-theme="dark"] .condition-pill,body[data-theme="dark"] .product-category,body[data-theme="dark"] .detail-condition{background:#294735;color:#b9ebce}
+body[data-theme="dark"] .search-bar input,body[data-theme="dark"] input,body[data-theme="dark"] textarea,body[data-theme="dark"] select{background:#17221b;color:var(--ink);border-color:#45584b}
+body[data-theme="dark"] input::placeholder,body[data-theme="dark"] textarea::placeholder{color:#899b8f}
+body[data-theme="dark"] .button-outline,body[data-theme="dark"] .filter,body[data-theme="dark"] .close-button,body[data-theme="dark"] .gallery-arrow{background:#202e26;color:var(--ink);border-color:#45584b}
+body[data-theme="dark"] .filter.active{background:#28523b;color:#d5f5e1;border-color:#3c7652}
+body[data-theme="dark"] dialog,body[data-theme="dark"] .modal,body[data-theme="dark"] .product-dialog,body[data-theme="dark"] .seller-dialog,body[data-theme="dark"] .chat-dialog,body[data-theme="dark"] .notification-dialog,body[data-theme="dark"] .suspension-dialog{background:#17221b;color:var(--ink);border-color:#3b4c41}
+body[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.72)}
+body[data-theme="dark"] .modal-head,body[data-theme="dark"] .product-dialog-head,body[data-theme="dark"] .seller-dialog-head,body[data-theme="dark"] .chat-pane-heading,body[data-theme="dark"] .chat-thread-header,body[data-theme="dark"] .notification-heading{border-color:var(--line)}
+body[data-theme="dark"] .modal-note,body[data-theme="dark"] .detail-description,body[data-theme="dark"] .chat-inbox-status,body[data-theme="dark"] .chat-partner-status,body[data-theme="dark"] .notification-status{color:var(--muted)}
+body[data-theme="dark"] .chat-inbox-pane,body[data-theme="dark"] .chat-thread-pane,body[data-theme="dark"] .notification-panel,body[data-theme="dark"] .chat-conversation-item,body[data-theme="dark"] .notification-item{background:#17221b;color:var(--ink);border-color:var(--line)}
+body[data-theme="dark"] .chat-conversation-item:hover,body[data-theme="dark"] .chat-conversation-item.active,body[data-theme="dark"] .notification-item.unread{background:#24372b}
+body[data-theme="dark"] .chat-message-bubble{background:#26372d;color:var(--ink)}
+body[data-theme="dark"] .chat-message-row.mine .chat-message-bubble{background:#24563a;color:#f2fff6}
+body[data-theme="dark"] .chat-product-context,body[data-theme="dark"] .chat-composer{background:#17221b;border-color:var(--line)}
+body[data-theme="dark"] .profile-avatar-preview,body[data-theme="dark"] .chat-list-avatar,body[data-theme="dark"] .chat-partner-avatar{background:#294735;color:#d5f5e1}
+body[data-theme="dark"] .gallery-main,body[data-theme="dark"] .gallery-thumbnails,body[data-theme="dark"] .empty-state,body[data-theme="dark"] .chat-empty-state{background:#1b2821;color:var(--ink)}
+body[data-theme="dark"] .steps article{background:#1b2821;border-color:var(--line)}
+body[data-theme="dark"] .sell-banner{background:#214b34;color:#f4fff7}
+body[data-theme="dark"] .sell-banner p{color:#d3e9da}
+body[data-theme="dark"] .notification-copy>span,body[data-theme="dark"] .chat-list-copy>span,body[data-theme="dark"] .chat-list-copy small{color:var(--muted)}
+body[data-theme="dark"] .report-case,body[data-theme="dark"] .activity-box{background:#1b2821;border-color:var(--line);color:var(--ink)}
+@media(max-width:760px){.theme-toggle{min-width:39px;padding:8px}.theme-toggle-label{display:none}}
