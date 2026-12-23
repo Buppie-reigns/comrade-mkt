@@ -208,7 +208,7 @@ async function loadChatInbox(){
  document.getElementById('chatInboxStatus').textContent=chatConversations.length+' '+(chatConversations.length===1?'conversation':'conversations');
  chatList.innerHTML=chatConversations.map(c=>{
   const partnerId=c.buyer_id===currentUser.id?c.seller_id:c.buyer_id,p=partnerMap.get(partnerId)||{},lastMessage=latest.get(c.id),count=unreadCounts.get(c.id)||0;
-  const title=productMap.get(c.product_id)?.title||'Marketplace item';
+  const title='Direct message · any listing';
   const avatar=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="">':escapeHtml((p.display_name||'CM').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
   const preview=lastMessage?(lastMessage.sender_id===currentUser.id?'You: ':'')+lastMessage.body:'Start the conversation';
   return '<button type="button" class="chat-conversation-item '+(activeChatConversation?.id===c.id?'active':'')+'" data-conversation-id="'+c.id+'"><span class="chat-list-avatar">'+avatar+'</span><span class="chat-list-copy"><strong>'+escapeHtml(p.display_name||'COMRADE MKT member')+'</strong><small>'+escapeHtml(title)+'</small><span>'+escapeHtml(preview)+'</span></span><span class="chat-list-meta">'+(lastMessage?chatDate(lastMessage.created_at):'')+(count?'<b>'+count+'</b>':'')+'</span></button>';
@@ -235,7 +235,7 @@ async function openChatThread(conversationId){
  document.getElementById('chatPartnerName').textContent=partner.display_name||'COMRADE MKT member';
  document.getElementById('chatPartnerAvatar').innerHTML=partner.avatar_url?'<img src="'+escapeHtml(partner.avatar_url)+'" alt="">':escapeHtml((partner.display_name||'CM').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
  document.getElementById('chatPartnerStatus').textContent='Private conversation';
- document.getElementById('chatProductContext').textContent='Regarding: '+(product?.title||'Marketplace item');
+ document.getElementById('chatProductContext').textContent='One private DM for all listings from this seller';
  document.getElementById('chatEmptyState').classList.add('hidden');
  document.getElementById('chatActiveThread').classList.remove('hidden');
  chatDialog.classList.add('thread-open');
