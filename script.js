@@ -9,6 +9,7 @@ let currentUser = null;
 let pendingChatProductId = null;
 let activeChatConversation = null;
 let activeChatChannel = null;
+let inboxChatChannel = null;
 let chatConversations = [];
 let activeCategory = 'All';
 let authMode = 'login';
@@ -171,6 +172,15 @@ async function refreshChatUnread(){
  if(!currentUser){setChatUnread(0);return;}
  const out=await db.from('marketplace_messages').select('id',{count:'exact',head:true}).neq('sender_id',currentUser.id).is('read_at',null);
  if(!out.error)setChatUnread(out.count||0);
+}
+function startChatInboxRealtime(){
+ if(inboxChatChannel)db.removeChannel(inboxChatChannel);
+ if(!currentUser){inboxChatChannel=null;return;}
+ inboxChatChannel=db.channel('chat-inbox-'+currentUser.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'marketplace_messages'},async payload=>{
+  await refreshChatUnread();
+  if(chatDialog.open)await loadChatInbox();
+  if(activeChatConversation?.id===payload.new.conversation_id)await loadChatMessages();
+ }).subscribe();
 }
 async function loadChatInbox(){
  if(!currentUser){chatList.innerHTML='<p class="chat-inbox-empty">Log in to view your messages.</p>';return;}
