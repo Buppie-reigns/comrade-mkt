@@ -56,6 +56,8 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.create_marketplace_notification(uuid, uuid, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.notify_marketplace_message()
 RETURNS trigger
 LANGUAGE plpgsql
