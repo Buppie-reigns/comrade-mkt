@@ -32,6 +32,12 @@ SET conversation_id = merge.keep_id
 FROM chat_conversation_merge AS merge
 WHERE m.conversation_id = merge.old_id;
 
+-- Keep existing chat-message notifications pointing at the surviving thread.
+UPDATE public.marketplace_notifications AS n
+SET entity_id = merge.keep_id
+FROM chat_conversation_merge AS merge
+WHERE n.entity_id = merge.old_id;
+
 -- Keep the most recently active listing as the conversation's display context.
 WITH latest AS (
   SELECT DISTINCT ON (buyer_id, seller_id)
