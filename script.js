@@ -265,13 +265,14 @@ async function startChatForProduct(product){
  if(currentUser.id===product.seller_id){alert('You cannot message yourself about your own listing.');return;}
  if(product.status&&product.status!=='active'){alert('This listing is no longer available for new conversations.');return;}
  await refreshSuspensionAccess();if(currentProfile?.is_suspended)return;
- let existing=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).eq('product_id',product.id).maybeSingle();
+ // One direct conversation per buyer/seller pair, regardless of which listing is being discussed.
+ let existing=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).maybeSingle();
  if(existing.error){alert('Chat is not ready yet. Please try again after the database setup is complete.');return;}
  let conversation=existing.data;
  if(!conversation){
   const created=await db.from('marketplace_conversations').insert({buyer_id:currentUser.id,seller_id:product.seller_id,product_id:product.id}).select('id,buyer_id,seller_id,product_id,updated_at').single();
   if(created.error){
-   if(created.error.code==='23505'){const retry=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).eq('product_id',product.id).single();conversation=retry.data;}
+   if(created.error.code==='23505'){const retry=await db.from('marketplace_conversations').select('id,buyer_id,seller_id,product_id,updated_at').eq('buyer_id',currentUser.id).eq('seller_id',product.seller_id).maybeSingle();conversation=retry.data;}
    else{alert('Could not start chat: '+created.error.message);return;}
   }else conversation=created.data;
  }
