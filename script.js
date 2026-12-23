@@ -549,6 +549,7 @@ async function refreshSession() {
   updateHeaderProfile();
   document.getElementById('sellTopButton').textContent = currentUser ? '＋ Sell an item' : '＋ Sell an item';
   renderListings(allListings);
+  if(currentUser){refreshChatUnread();startChatInboxRealtime();}
 }
 
 document.getElementById('authSwitch').addEventListener('click', () => { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthForm(); });
@@ -675,6 +676,7 @@ db.auth.onAuthStateChange((_event, session) => {
   if(!currentUser)currentProfile=null;
   updateHeaderProfile();
   renderListings(allListings);
-  if (currentUser) loadProfiles();
+  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); }
+  else { stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} setChatUnread(0); }
 });
 (async () => { await refreshSession(); await loadListings(); })();
