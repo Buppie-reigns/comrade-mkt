@@ -1,0 +1,18 @@
+{
+  "name": "COMRADE MKT",
+  "short_name": "COMRADE MKT",
+  "description": "Your campus and community marketplace",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f5",
+  "theme_color": "#176b45",
+  "icons": [
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
