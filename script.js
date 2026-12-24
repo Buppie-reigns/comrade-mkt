@@ -328,7 +328,52 @@ document.getElementById('chatMessageForm').addEventListener('submit',async e=>{
 });
 
 
-/* In-app notification centre */
+
+/* Device push notifications */
+const PUSH_VAPID_PUBLIC_KEY='BHaarE8Kh7CkCNqXJThCVFrOQ7CRc16BYvoPdZrSk8FMdpLUn5ev_nMPmOnBSQmYnlV1UvQukIZgwOa5bXO2FN0';
+const pushStatus=document.getElementById('pushNotificationStatus');
+const pushButton=document.getElementById('enablePushNotifications');
+function urlBase64ToUint8Array(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function refreshPushControl(){
+ if(!pushButton||!pushStatus)return;
+ if(!currentUser){pushButton.disabled=true;pushButton.textContent='Log in to enable notifications';pushStatus.textContent='Sign in to receive alerts on this device.';return;}
+ pushButton.disabled=false;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){pushButton.disabled=true;pushButton.textContent='Push not supported';pushStatus.textContent='This browser does not support web push notifications.';return;}
+ const registration=await navigator.serviceWorker.ready;
+ const subscription=await registration.pushManager.getSubscription();
+ pushButton.textContent=subscription?'Turn off phone notifications':'Enable phone notifications';
+ pushStatus.textContent=subscription?'Phone notifications are enabled on this device.':'Get alerts for new messages and marketplace activity, even when the site is closed.';
+}
+async function enableDevicePush(){
+ if(!currentUser){openAuth('login');return;}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){pushStatus.textContent='This browser does not support push notifications.';return;}
+ pushButton.disabled=true;pushStatus.textContent='Setting up notifications…';
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){pushStatus.textContent=permission==='denied'?'Notifications are blocked in your browser settings.':'Notification permission was not granted.';return;}
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(subscription){
+   await subscription.unsubscribe();
+   const removed=await db.from('marketplace_push_subscriptions').delete().eq('endpoint',subscription.endpoint).eq('user_id',currentUser.id);
+   if(removed.error)throw removed.error;
+   pushStatus.textContent='Phone notifications are now turned off on this device.';
+  }else{
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)});
+   const json=subscription.toJSON();
+   const saved=await db.from('marketplace_push_subscriptions').upsert({user_id:currentUser.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,user_agent:navigator.userAgent},{onConflict:'endpoint'});
+   if(saved.error){await subscription.unsubscribe();throw saved.error;}
+   pushStatus.textContent='Phone notifications are enabled on this device.';
+  }
+ }catch(error){console.error('Push setup failed',error);pushStatus.textContent=error.message||'Could not set up phone notifications. Please try again.';}
+ finally{await refreshPushControl();pushButton.disabled=false;}
+}
+pushButton?.addEventListener('click',enableDevicePush);
+\n/* In-app notification centre */
 const notificationDialog=document.getElementById('notificationDialog');
 const notificationList=document.getElementById('notificationList');
 let notificationRealtimeChannel=null;
@@ -648,7 +693,7 @@ async function refreshSession() {
   updateHeaderProfile();
   document.getElementById('sellTopButton').textContent = currentUser ? '＋ Sell an item' : '＋ Sell an item';
   renderListings(allListings);
-  if(currentUser){refreshChatUnread();startChatInboxRealtime();}
+  if(currentUser){refreshChatUnread();startChatInboxRealtime();refreshNotificationUnread();startNotificationRealtime();refreshPushControl();}
 }
 
 document.getElementById('authSwitch').addEventListener('click', () => { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthForm(); });
@@ -775,7 +820,7 @@ db.auth.onAuthStateChange((_event, session) => {
   if(!currentUser)currentProfile=null;
   updateHeaderProfile();
   renderListings(allListings);
-  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); refreshNotificationUnread(); startNotificationRealtime(); }
-  else { stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} if(notificationRealtimeChannel){db.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null;} setChatUnread(0); setNotificationUnread(0); }
+  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); refreshNotificationUnread(); startNotificationRealtime(); refreshPushControl(); }
+  else { refreshPushControl(); stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} if(notificationRealtimeChannel){db.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null;} setChatUnread(0); setNotificationUnread(0); }
 });
 (async () => { await refreshSession(); await loadListings(); })();
