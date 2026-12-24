@@ -41,8 +41,8 @@ Deno.serve(async (request) => {
 
     const baseUrl = "https://buppie-reigns.github.io/comrade-mkt/";
     const url = notification.notification_type === "chat_message" && notification.entity_id
-      ? baseUrl
-      : baseUrl;
+      ? baseUrl + "?openChat=" + encodeURIComponent(notification.entity_id)
+      : baseUrl + "?openNotifications=1";
     const message = JSON.stringify({
       title: notification.title || "COMRADE MKT",
       body: notification.body || "You have a new marketplace update.",
