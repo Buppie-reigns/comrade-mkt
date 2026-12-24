@@ -820,7 +820,7 @@ db.auth.onAuthStateChange((_event, session) => {
   if(!currentUser)currentProfile=null;
   updateHeaderProfile();
   renderListings(allListings);
-  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); refreshNotificationUnread(); startNotificationRealtime(); refreshPushControl(); }
+  if (currentUser) { loadProfiles(); refreshChatUnread(); startChatInboxRealtime(); refreshNotificationUnread(); startNotificationRealtime(); refreshPushControl(); const params=new URLSearchParams(location.search); const chatId=params.get('openChat'); if(chatId){history.replaceState({},'',location.pathname);setTimeout(()=>openChatCenter(chatId),700);}else if(params.get('openNotifications')){history.replaceState({},'',location.pathname);setTimeout(openNotificationCentre,700);} }
   else { refreshPushControl(); stopChatRealtime(); if(inboxChatChannel){db.removeChannel(inboxChatChannel);inboxChatChannel=null;} if(notificationRealtimeChannel){db.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null;} setChatUnread(0); setNotificationUnread(0); }
 });
 (async () => { await refreshSession(); await loadListings(); })();
