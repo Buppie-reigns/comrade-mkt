@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="COMRADE MKT — a marketplace for students and the wider community.">
   <title>COMRADE MKT | Community Marketplace</title>
-  <link rel="manifest" href="manifest.json">\n  <meta name="theme-color" content="#176b45">\n  <link rel="apple-touch-icon" href="icons/app-icon.svg">\n  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#176b45">
+  <link rel="apple-touch-icon" href="icons/app-icon.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
@@ -106,7 +109,8 @@
   <dialog id="notificationDialog" class="notification-dialog" aria-label="Notifications">
     <div class="notification-panel">
       <div class="notification-heading"><div><span class="eyebrow">COMRADE MKT</span><h2>Notifications</h2></div><div class="notification-heading-actions"><button type="button" id="markAllNotificationsRead" class="notification-mark-read">Mark all read</button><button type="button" class="close-button" id="closeNotifications" aria-label="Close notifications">×</button></div></div>
-      <p id="notificationStatus" class="notification-status">Your marketplace updates will appear here.</p>\n      <div class="push-controls"><button type="button" id="enablePushNotifications" class="button button-primary">Enable phone notifications</button><span id="pushNotificationStatus" role="status">Get alerts even when COMRADE MKT is closed.</span></div>
+      <p id="notificationStatus" class="notification-status">Your marketplace updates will appear here.</p>
+      <div class="push-controls"><button type="button" id="enablePushNotifications" class="button button-primary">Enable phone notifications</button><span id="pushNotificationStatus" role="status">Get alerts even when COMRADE MKT is closed.</span></div>
       <div id="notificationList" class="notification-list"></div>
     </div>
   </dialog>
@@ -114,7 +118,8 @@
 
   <dialog id="suspensionDialog" class="suspension-dialog" aria-labelledby="suspensionTitle"><div class="suspension-symbol">!</div><span class="eyebrow">ACCOUNT ACCESS RESTRICTED</span><h2 id="suspensionTitle">Your account is temporarily suspended</h2><p id="suspensionReason" class="suspension-reason"></p><p>You cannot browse, buy, sell or contact sellers while this restriction is active. You can still request an official review.</p><div class="suspension-timeline"><strong>What happens next?</strong><ol><li>Submit your explanation below.</li><li>Our team reviews the case and any supporting information.</li><li>We aim to respond within 24 hours. Access returns only if the admin lifts the suspension.</li></ol></div><form id="suspensionAppealForm"><label>Explain why your account should be reviewed<textarea name="explanation" rows="4" maxlength="2000" required placeholder="Explain what happened and why you believe the suspension should be reconsidered."></textarea></label><label>Supporting information (optional)<textarea name="supporting_information" rows="2" maxlength="1500" placeholder="Add any relevant transaction details or context."></textarea></label><p id="appealStatus" class="modal-note" role="status">No review request has been submitted yet.</p><button id="appealSubmitButton" class="button button-primary button-full" type="submit">Apply for review</button><button id="checkSuspensionButton" class="button button-outline button-full" type="button">Check account status</button><button id="suspensionLogoutButton" class="button button-outline button-full" type="button">Log out</button></form></dialog>
   <dialog id="infoDialog" class="modal small-modal"><div class="modal-head"><h2 id="infoTitle">Coming soon</h2><button class="close-button" id="closeInfo" aria-label="Close">×</button></div><p id="infoText">Student accounts will be available in a later development stage.</p><button class="button button-primary button-full" id="okInfo">Got it</button></dialog>
-  <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("Service worker registration failed",err)));}</script>\n  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("Service worker registration failed",err)));}</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js?v=push-1"></script>
 </body>
 </html>
