@@ -1,6 +1,7 @@
 -- COMRADE MKT phone push notifications
 -- Run this migration in the Supabase SQL Editor after setting up the Edge Function secrets.
 create extension if not exists pg_net;
+create extension if not exists supabase_vault with schema vault;
 
 create table if not exists public.marketplace_push_subscriptions (
   id uuid primary key default gen_random_uuid(),
