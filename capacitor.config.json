@@ -1,0 +1,16 @@
+{
+  "appId": "com.comrademkt.app",
+  "appName": "COMRADE MKT",
+  "webDir": "www",
+  "server": {
+    "url": "https://buppie-reigns.github.io/comrade-mkt/",
+    "cleartext": false,
+    "allowNavigation": [
+      "buppie-reigns.github.io",
+      "kmkfexumqgutclcsqlja.supabase.co"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
