@@ -267,3 +267,9 @@ body[data-theme="dark"] .sell-banner p{color:#d3e9da}
 body[data-theme="dark"] .notification-copy>span,body[data-theme="dark"] .chat-list-copy>span,body[data-theme="dark"] .chat-list-copy small{color:var(--muted)}
 body[data-theme="dark"] .report-case,body[data-theme="dark"] .activity-box{background:#1b2821;border-color:var(--line);color:var(--ink)}
 @media(max-width:760px){.theme-toggle{min-width:39px;padding:8px}.theme-toggle-label{display:none}}
+
+/* Device push-notification controls */
+.push-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px 15px;border-bottom:1px solid var(--line)}
+.push-controls .button{font-size:11px;padding:9px 13px}
+.push-controls span{font-size:10px;line-height:1.5;color:var(--muted)}
+body[data-theme="dark"] .push-controls{border-color:var(--line)}
