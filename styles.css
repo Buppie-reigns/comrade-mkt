@@ -267,3 +267,22 @@ body[data-theme="dark"] .sell-banner p{color:#d3e9da}
 body[data-theme="dark"] .notification-copy>span,body[data-theme="dark"] .chat-list-copy>span,body[data-theme="dark"] .chat-list-copy small{color:var(--muted)}
 body[data-theme="dark"] .report-case,body[data-theme="dark"] .activity-box{background:#1b2821;border-color:var(--line);color:var(--ink)}
 @media(max-width:760px){.theme-toggle{min-width:39px;padding:8px}.theme-toggle-label{display:none}}
+
+
+/* Seller profile: manage active marketplace listings */
+.profile-my-listings{border-top:1px solid var(--line);margin-top:20px;padding-top:15px}
+.profile-section-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.profile-section-heading h3,.profile-transactions h3{font:800 15px Manrope;margin:0}
+.profile-section-heading .modal-note{margin:0}
+.my-listings{display:flex;flex-direction:column;gap:9px}
+.my-listing-row{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--line);border-radius:11px;background:var(--paper);min-width:0}
+.my-listing-thumb{width:48px;height:48px;flex:0 0 48px;border-radius:8px;overflow:hidden;background:var(--mint);display:grid;place-items:center}
+.my-listing-thumb img{width:100%;height:100%;object-fit:cover}
+.my-listing-placeholder{font-size:22px}
+.my-listing-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.my-listing-copy strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-listing-copy span{font-size:11px;color:var(--muted)}
+.my-listing-remove{border:1px solid #e7c8c3;background:#fff8f6;color:#a43b30;border-radius:8px;padding:8px 10px;font:700 10px 'DM Sans';cursor:pointer;flex:0 0 auto}
+.my-listing-remove:disabled{opacity:.6;cursor:wait}
+body[data-theme="dark"] .my-listing-row{background:#1b2821}
+body[data-theme="dark"] .my-listing-remove{background:#382321;border-color:#70413a;color:#ffb8ad}
