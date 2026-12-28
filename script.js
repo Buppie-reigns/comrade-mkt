@@ -534,6 +534,33 @@ function showProfileAvatar(url){
  box.textContent=name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 }
 
+async function loadMyListings(){
+ const box=document.getElementById('myListings');if(!box)return;
+ if(!currentUser){box.innerHTML='<p class="modal-note">Log in to manage your listings.</p>';return;}
+ box.innerHTML='<p class="modal-note">Loading your active listings…</p>';
+ const out=await db.from('products').select('id,title,price,category,image_urls,created_at').eq('seller_id',currentUser.id).eq('status','active').order('created_at',{ascending:false});
+ if(out.error){box.innerHTML='<p class="modal-note">Could not load your listings: '+escapeHtml(out.error.message)+'</p>';return;}
+ const rows=out.data||[];
+ if(!rows.length){box.innerHTML='<p class="modal-note">You have no active listings. Items you publish will appear here.</p>';return;}
+ box.innerHTML=rows.map(item=>{
+  const photo=Array.isArray(item.image_urls)&&item.image_urls.length?'<img src="'+escapeHtml(item.image_urls[0])+'" alt="" loading="lazy">':'<span class="my-listing-placeholder">'+(categoryEmoji[item.category]||'📦')+'</span>';
+  return '<article class="my-listing-row"><div class="my-listing-thumb">'+photo+'</div><div class="my-listing-copy"><strong>'+escapeHtml(item.title)+'</strong><span>'+money(item.price)+'</span></div><button type="button" class="my-listing-remove" data-remove-listing="'+escapeHtml(item.id)+'">Remove</button></article>';
+ }).join('');
+}
+document.getElementById('myListings').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-remove-listing]');if(!button)return;
+ if(!currentUser){openAuth('login');return;}
+ const listingId=button.dataset.removeListing;
+ const item=allListings.find(p=>String(p.id)===String(listingId));
+ const title=item?.title||button.closest('.my-listing-row')?.querySelector('strong')?.textContent||'this listing';
+ if(!confirm('Remove "'+title+'" from the marketplace? It will no longer be visible to buyers.'))return;
+ button.disabled=true;button.textContent='Removing…';
+ const result=await db.rpc('remove_my_listing',{p_listing_id:listingId});
+ if(result.error){alert('Could not remove listing: '+result.error.message);button.disabled=false;button.textContent='Remove';return;}
+ if(activeProduct&&String(activeProduct.id)===String(listingId)){activeProduct=null;if(productDialog.open)productDialog.close();}
+ await loadListings();
+ await loadMyListings();
+});
 async function loadProfileTransactionConfirmations(){
  const box=document.getElementById('profileTransactions');if(!currentUser)return;
  const out=await db.from('marketplace_transactions').select('id,product_id,created_at').eq('seller_id',currentUser.id).eq('status','pending').order('created_at',{ascending:false});
@@ -542,7 +569,7 @@ async function loadProfileTransactionConfirmations(){
  box.innerHTML=out.data.map(t=>'<div class="transaction-row"><strong>'+escapeHtml(allListings.find(p=>p.id===t.product_id)?.title||'Marketplace item')+'</strong><span>Buyer says the purchase is complete.</span><button type="button" class="button button-primary" data-confirm-sale="'+t.id+'">Confirm sale</button></div>').join('');
  box.querySelectorAll('[data-confirm-sale]').forEach(button=>button.addEventListener('click',async()=>{
   button.disabled=true;const result=await db.from('marketplace_transactions').update({seller_confirmed:true}).eq('id',button.dataset.confirmSale);
-  if(result.error){alert(result.error.message);button.disabled=false;}else loadProfileTransactionConfirmations();
+  if(result.error){alert(result.error.message);button.disabled=false;}else loadProfileTransactionConfirmations();loadMyListings();
  }));
 }
 
