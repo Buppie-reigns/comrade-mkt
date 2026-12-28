@@ -725,7 +725,7 @@ document.getElementById('listingForm').addEventListener('submit', async event =>
   const title = String(form.get('title')).trim();
   const price = Number(form.get('price'));
   const phone = String(form.get('seller_whatsapp')).trim();
-  if (!title || !Number.isFinite(price) || price < 1 || !phone) return;
+  if (!title || !Number.isFinite(price) || price < 1) { alert('Please enter an item name and a valid price.'); return; }
   const submit = event.currentTarget.querySelector('button[type="submit"]');
   submit.disabled = true; submit.textContent = 'Publishing…';
   const imageInput = document.getElementById('productImages');
@@ -746,7 +746,7 @@ document.getElementById('listingForm').addEventListener('submit', async event =>
       const { data: publicData } = db.storage.from('product-images').getPublicUrl(path);
       imageUrls.push(publicData.publicUrl);
     }
-    const payload = { seller_id: currentUser.id, title, description: String(form.get('description')).trim(), price, category: String(form.get('category')), condition: String(form.get('condition')), seller_whatsapp: phone, image_urls: imageUrls, status: 'active' };
+    const payload = { seller_id: currentUser.id, title, description: String(form.get('description')).trim(), price, category: String(form.get('category')), condition: String(form.get('condition')), seller_whatsapp: phone || null, image_urls: imageUrls, status: 'active' };
     const { error: insertError } = await db.from('products').insert(payload);
     if (insertError) throw insertError;
   } catch (error) {
