@@ -580,6 +580,7 @@ async function openProfileEditor(){
  form.elements.display_name.value=p.display_name||currentUser.user_metadata?.display_name||'';
  form.elements.member_type.value=p.member_type||'community';form.elements.location.value=p.location||'';
  form.elements.campus.value=p.campus||'';form.elements.bio.value=p.bio||'';
+ loadMyListings();
  loadProfileTransactionConfirmations();
  selectedAvatarFile=null;document.getElementById('avatarInput').value='';
  showProfileAvatar(p.avatar_url||'');document.getElementById('profileMessage').textContent='';
